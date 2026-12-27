@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rahimnathwani.whatsapp",
+	"version": "0.1.0",
+	"title": "WhatsApp",
+	"description": "WhatsApp in Pi Roam: give Pi a number of its own, talk to it in a private chat, and add it to groups.",
+	"icon": "chat_bubble"
+}
