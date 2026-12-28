@@ -1,0 +1,16 @@
+Walkthroughs, a plugin for Pi Roam
+Copyright (c) 2026 Rahim Nathwani
+
+It is under the MIT License (LICENSE), except for what comes from these projects, which is under the Apache License 2.0
+(LICENSE-APACHE):
+
+- misaki, https://github.com/hexgrad/misaki
+  voice/english/dictionary.tsv.gz is made from its American dictionaries by tools/build-dictionary.ts, which merges
+  them, changes their format, and writes a flapped t and a glottal stop as Kokoro 1.0 does. The rules in
+  voice/english/english.ts and voice/english/phonemes.ts for small words and for endings follow its en.py, rewritten
+  in TypeScript.
+- Kokoro, https://github.com/hexgrad/kokoro
+  voice/timing.ts counts the time of a word as its pipeline.py does, rewritten in TypeScript.
+
+The voice's model, downloaded when it is first used and not part of this plugin, is Kokoro-82M by hexgrad under the
+Apache License 2.0, as converted by https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped.

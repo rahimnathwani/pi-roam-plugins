@@ -1,0 +1,38 @@
+{
+	"name": "pi-roam-walkthroughs",
+	"version": "0.1.0",
+	"description": "Agents explain code and ideas in slides with a voice, played beside the chat.",
+	"keywords": [
+		"pi-roam-plugin"
+	],
+	"license": "MIT AND Apache-2.0",
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.12.0"
+	},
+	"scripts": {
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"test:page": "PI_ROAM_BROWSER_TESTS=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/player.test.ts test/player-details.test.ts test/hot-swap.test.ts",
+		"test:voice": "KOKORO=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=600000 test/kokoro.test.ts"
+	},
+	"dependencies": {
+		"onnxruntime-node": "1.31.1",
+		"pele": "1.13.0",
+		"wasm-media-encoders": "0.7.0"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/rahimnathwani/pi-roam-plugins.git",
+		"directory": "plugins/walkthroughs"
+	}
+}

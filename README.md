@@ -6,6 +6,7 @@ to begin with.
 | Plugin | ID | What it does |
 |---|---|---|
 | [WhatsApp](plugins/whatsapp/README.md) | `rahimnathwani.whatsapp` | Gives Pi a WhatsApp number of its own, for a private chat, groups, files and voice notes. |
+| [Walkthroughs](plugins/walkthroughs/README.md) | `rahimnathwani.walkthroughs` | Agents explain code and ideas in slides with a voice, played beside the chat. |
 
 ## Install
 
@@ -17,7 +18,8 @@ pi-roam plugin install https://github.com/rahimnathwani/pi-roam-plugins
 pi-roam plugin on rahimnathwani.whatsapp
 ```
 
-Pi installs the packages of every plugin here, including those that are off. Only the ones you switch on run.
+Pi installs the packages of every plugin here, including those that are off: about 300 MB, nearly all of it the runtime
+of Walkthroughs' voice. Only the plugins you switch on run.
 
 ## Develop
 
@@ -27,7 +29,7 @@ Needs Node 26.15.1 or later.
 npm ci --ignore-scripts
 npm run check       # types, formatting and Pi's own plugin check, for every plugin
 npm test
-npm run test:page   # settings pages, in Chrome or Chromium
+npm run test:page   # what a browser shows, in Chrome or Chromium
 ```
 
 Add `-w plugins/whatsapp` to run one plugin's.
