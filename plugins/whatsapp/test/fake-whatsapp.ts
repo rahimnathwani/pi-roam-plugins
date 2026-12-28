@@ -39,9 +39,10 @@ export async function copyOfPlugin(): Promise<string> {
 	const root = fileURLToPath(new URL("../", import.meta.url));
 	const plugin = await mkdtemp(join(tmpdir(), "whatsapp-plugin-"));
 	for (const name of await readdir(root))
-		if ((/\.(ts|tsx|json|md)$/.test(name) && name !== "package-lock.json") || name === "whatsapp")
+		if (/\.(ts|tsx|json|md)$/.test(name) || name === "whatsapp")
 			await cp(join(root, name), join(plugin, name), { recursive: true });
-	await symlink(join(root, "node_modules"), join(plugin, "node_modules"));
+	// The packages are installed at the repository's top, once for all its plugins.
+	await symlink(join(root, "../../node_modules"), join(plugin, "node_modules"));
 	return plugin;
 }
 

@@ -1,20 +1,23 @@
 {
-	"name": "pi-roam-whatsapp",
-	"version": "0.1.0",
-	"description": "WhatsApp in Pi Roam: give Pi a number of its own, talk to it in a private chat, and add it to groups.",
-	"keywords": [
-		"pi-roam-plugin"
-	],
+	"name": "pi-roam-plugins",
+	"private": true,
+	"description": "Plugins for Pi Roam",
 	"license": "MIT",
 	"type": "module",
-	"exports": {
-		"./contract": "./contract.ts"
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/rahimnathwani/pi-roam-plugins.git"
+	},
+	"workspaces": [
+		"plugins/*"
+	],
+	"chord": {
+		"plugins": [
+			"plugins/*"
+		]
 	},
 	"engines": {
 		"node": ">=26.15.1"
-	},
-	"peerDependencies": {
-		"@earendil-works/pi-roam": "^1.12.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.5",
@@ -25,24 +28,11 @@
 	},
 	"scripts": {
 		"format": "biome check --write .",
-		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
-		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"test:page": "PI_ROAM_BROWSER_TESTS=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/settings.test.ts",
-		"test:whatsapp": "WHATSAPP_REAL=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/real.test.ts"
+		"check": "npm run check --workspaces",
+		"test": "npm test --workspaces",
+		"test:page": "npm run test:page --workspaces --if-present"
 	},
 	"volta": {
 		"node": "26.15.1"
-	},
-	"dependencies": {
-		"baileys": "7.3.1"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/rahimnathwani/pi-roam-whatsapp.git"
-	},
-	"chord": {
-		"external": [
-			"baileys"
-		]
 	}
 }

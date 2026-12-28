@@ -9,6 +9,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [check, test, "test:page"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,6 +20,4 @@ jobs:
           node-version: 26.15.1
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run check
-      - run: npm test
-      - run: npm run test:page
+      - run: npm run ${{ matrix.script }}
