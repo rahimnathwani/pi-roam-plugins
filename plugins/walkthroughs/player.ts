@@ -44,6 +44,8 @@ export interface PlayerOptions {
 	/** Whether no more slides follow the last one. */
 	readonly finished: boolean;
 	readonly speed: number;
+	/** Whether it plays without a press at first, where the browser allows it. */
+	readonly startsAlone: boolean;
 	readonly go: (slide: SlideId) => void;
 	/** Told how much of the shown slide has been played, 0 to 1, as it plays. */
 	readonly onProgress: (played: number) => void;
@@ -58,13 +60,14 @@ export function usePlayer({
 	next,
 	finished,
 	speed,
+	startsAlone,
 	go,
 	onProgress,
 	unplayable,
 }: PlayerOptions): Player {
 	const element = useRef<HTMLAudioElement>(null);
 	const { url, failure, getAgain } = useSound(read, slide, next);
-	const [playing, setPlaying] = useState(false);
+	const [playing, setPlaying] = useState(startsAlone);
 	// Which sound, so that the next slide never takes the end of the one before for its own.
 	const [played, setPlayed] = useState<string>();
 	const ended = url !== undefined && played === url;

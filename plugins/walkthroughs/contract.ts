@@ -19,7 +19,10 @@ import {
 	obj,
 	oneOf,
 	opt,
+	PersonId,
 	participant,
+	Session,
+	SessionId,
 	type Static,
 	str,
 	union,
@@ -184,3 +187,17 @@ export const WalkthroughKind = walkthroughsPlugin.thing("walkthrough", {
 
 export type WalkthroughId = IdOf<typeof WalkthroughKind>;
 export const WalkthroughId = str<WalkthroughId>();
+
+/** The walkthrough that Pi has started because `person` asked for one (`opening.ts`). */
+export const Started = obj({ walkthrough: WalkthroughId, person: PersonId });
+export type Started = Static<typeof Started>;
+
+/** What Pi has started in session `session`, for the pages that show it; its tick is the agent thing's Read. */
+export const StartedWalkthroughs = walkthroughsPlugin.remote("started", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: ({ session }) => Session({ session }),
+	admission: obj({}),
+	state: { latest: union([Started, nul()]) },
+	ticks: { read: { gives: ["latest"] } },
+});

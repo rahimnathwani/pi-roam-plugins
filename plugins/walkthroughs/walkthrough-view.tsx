@@ -11,9 +11,11 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ask } from "./ask.tsx";
+import { useBuildUp } from "./build-up.ts";
 import { NextCommand, PlayCommand, PreviousCommand } from "./commands.ts";
-import type { NarratorStatus, Slide, SlideId, WalkthroughKind } from "./contract.ts";
+import type { NarratorStatus, Slide, SlideId, WalkthroughId, WalkthroughKind } from "./contract.ts";
 import { Controls } from "./controls.tsx";
+import { madeJustNow } from "./made.ts";
 import { messages } from "./messages.ts";
 import { type Paragraph, paragraphsOf, type Target } from "./narration.ts";
 import { Narration } from "./narration-view.tsx";
@@ -28,6 +30,7 @@ import styles from "./walkthrough.module.css";
 export const PLAYER_READ = ["slides", "voice", "finished", "narrator"] as const;
 
 export function WalkthroughScreen({
+	thing,
 	held,
 	route,
 }: ThingViewProps<typeof WalkthroughKind, typeof PLAYER_READ, ShownSlide>) {
@@ -55,6 +58,7 @@ export function WalkthroughScreen({
 	useEffect(() => {
 		if (instead !== undefined) go(instead);
 	}, [instead, go]);
+	const [startsAlone] = useState(() => isAwaited(thing));
 	const player = usePlayer({
 		read,
 		slide,
@@ -62,6 +66,7 @@ export function WalkthroughScreen({
 		next,
 		finished,
 		speed,
+		startsAlone,
 		go,
 		onProgress,
 		unplayable: t("soundFailed"),
@@ -70,6 +75,7 @@ export function WalkthroughScreen({
 
 	const paragraphs = useMemo(() => paragraphsOf(slide?.narration ?? ""), [slide?.narration]);
 	const target = targetAt(paragraphs, position);
+	useBuildUp(frame, paragraphs, position, playing);
 
 	useCommand(PlayCommand, slide === undefined ? undefined : player.toggle);
 	useCommand(NextCommand, next === undefined ? undefined : () => go(next.slide));
@@ -123,6 +129,12 @@ export function WalkthroughScreen({
 			<audio {...player.audio} preload="auto" />
 		</div>
 	);
+}
+
+/** Whether `thing` was made just now, for someone who has used this page: they asked for it and want to hear it. */
+function isAwaited(thing: WalkthroughId): boolean {
+	const used = navigator.userActivation?.hasBeenActive ?? false;
+	return used && document.visibilityState === "visible" && madeJustNow(thing);
 }
 
 /** Space presses the button that has the focus; `PlayCommand` has it everywhere else in the player. */

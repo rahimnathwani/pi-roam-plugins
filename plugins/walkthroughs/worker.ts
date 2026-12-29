@@ -1,6 +1,5 @@
 // The agents' side: the tools that write a walkthrough, and what a mention of one tells the model.
 import {
-	agentKind,
 	agentTool,
 	arr,
 	bool,
@@ -49,11 +48,13 @@ import {
 	WalkthroughId,
 	WalkthroughKind,
 } from "./contract.ts";
-import { GUIDE } from "./guide.ts";
-import { paragraphsOf } from "./narration.ts";
-import { wordsIn } from "./voice/protocol.ts";
+import { GUIDE, NEXT } from "./guide.ts";
+import { secondsOf } from "./narration.ts";
+import { serveOpenings } from "./opening.ts";
+import { checkPictures } from "./pictures.ts";
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	serveOpenings(host);
 	thingTools(self, WalkthroughKind, {
 		description:
 			"Walkthroughs: slides with a voice that explains code, a change or an idea and points at what it talks about, " +
@@ -90,18 +91,22 @@ function make(here: SessionObjects["here"]) {
 	return defineTool({
 		name: "make",
 		description:
-			`Makes a walkthrough in your session, or in a place (${WORKSPACE_FROM}). Read this namespace's instructions ` +
-			`first (\`describeNamespace("${agentKind(WalkthroughKind.name)}")\`). The person sees nothing until you show it: next, call ` +
-			`${agentTool(Workspace.name, "open")}({ thing: walkthrough }), then write the other slides with add. ${MAKER_NOTE}`,
+			"Makes a walkthrough: do this before you read up on the subject, with one opening slide written from the request " +
+			"alone, since the person watches it while you prepare the rest. Unless a <walkthrough-started> block stands " +
+			"beside the request: then it is made. It goes in your session, or in a place " +
+			`(${WORKSPACE_FROM}). The person sees nothing until you show it: next, call ` +
+			`${agentTool(Workspace.name, "open")}({ thing: walkthrough }), then add the other slides as \`next\` in the answer says. ${MAKER_NOTE}`,
 		parameters: obj({
 			workspace: opt(WorkspaceId),
 			name: str({ min: 1, max: 200 }),
 			voice: opt(described(Voice, `Only when the person asked for another than ${FIRST_VOICE}.`)),
 			slides: opt(NewSlides),
 		}),
-		structuredOutputSchema: obj({ walkthrough: WalkthroughId, slides: Written }),
+		structuredOutputSchema: obj({ walkthrough: WalkthroughId, slides: Written, next: str() }),
 		execute: async ({ workspace, name, voice, slides = [] }, api, context) => {
-			const input = { slides: await written(slides, api, context), ...(voice === undefined ? {} : { voice }) };
+			const texts = await written(slides, api, context);
+			checkPictures([], texts, 0);
+			const input = { slides: texts, ...(voice === undefined ? {} : { voice }) };
 			return answered(
 				await chord(async (ctx) => {
 					const walkthrough = await makeAsAgents(here, workspace, WalkthroughKind, { name, input }, ctx);
@@ -109,7 +114,8 @@ function make(here: SessionObjects["here"]) {
 					const { rows } = await until(made.slides, () => true, ctx);
 					return {
 						walkthrough,
-						slides: rows.map(({ slide, narration }) => ({ slide, seconds: about(narration) })),
+						slides: rows.map(({ slide, narration }) => ({ slide, seconds: secondsOf(narration) })),
+						next: NEXT,
 					};
 				}, context),
 			);
@@ -128,12 +134,15 @@ function add() {
 		execute: async ({ walkthrough, slides, after }, api, context) => {
 			const texts = await written(slides, api, context);
 			const place = after === undefined ? {} : { after };
-			const added = await chord(
-				async (ctx) => (await writable(walkthrough, ctx)).add({ slides: texts, ...place }, ctx),
-				context,
-			);
+			const added = await chord(async (ctx) => {
+				const write = await writable(walkthrough, ctx);
+				const { rows } = await until(write.slides, () => true, ctx);
+				const at = after === undefined ? rows.length : rows.findIndex(({ slide }) => slide === after) + 1;
+				checkPictures(rows, texts, at);
+				return write.add({ slides: texts, ...place }, ctx);
+			}, context);
 			return answered({
-				slides: added.map((slide, at) => ({ slide, seconds: about(texts[at]!.narration) })),
+				slides: added.map((slide, at) => ({ slide, seconds: secondsOf(texts[at]!.narration) })),
 			});
 		},
 	});
@@ -238,12 +247,6 @@ function read() {
 				}, context),
 			),
 	});
-}
-
-/** How long the voice takes for `narration`, before it has said it: it says some 165 words a minute. */
-function about(narration: string): number {
-	const words = paragraphsOf(narration).reduce((sum, { text }) => sum + wordsIn(text).length, 0);
-	return Math.round((words / 165) * 60);
 }
 
 const writable = (walkthrough: WalkthroughId, ctx: Ctx<PiRoamPrincipal>) =>

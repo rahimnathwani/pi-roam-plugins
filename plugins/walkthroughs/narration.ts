@@ -83,3 +83,12 @@ export function findWords(text: string, slug: string): Stretch | undefined {
 	const found = new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, "iu").exec(text);
 	return found === null ? undefined : { start: found.index, end: found.index + found[0].length };
 }
+
+/** The words a minute that the voice says, about. */
+const PACE = 165;
+
+/** About how long the voice takes for `narration`, before it has said it. */
+export function secondsOf(narration: string): number {
+	const words = paragraphsOf(narration).reduce((sum, { text }) => sum + text.split(/\s+/).length, 0);
+	return Math.round((words / PACE) * 60);
+}

@@ -192,8 +192,8 @@ it("is made in a chat and opened beside it", { skip: BROWSER_SKIP }, async () =>
 		await browser.enter();
 		await browser.wait(`document.body.textContent.includes("Here is the lock, explained.")`);
 		if (shots) await browser.screenshot(join(shots, "chat.png"));
-		await browser.wait(`${titled("Why a lock?")} && ${PLAYABLE}`);
-		await browser.click(PLAY);
+		// Whoever asked for it doesn't have to press Play.
+		await browser.wait(titled("Why a lock?"));
 		await browser.wait(`document.querySelector("[data-shown]") !== null`);
 		if (shots) await browser.screenshot(join(shots, "beside.png"));
 		assert.deepEqual(browser.errors, []);

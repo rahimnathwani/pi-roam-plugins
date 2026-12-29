@@ -9,6 +9,13 @@
 	background: var(--semantic-color-background-canvas);
 }
 
+/* On a phone the page gives it no margin of its own. */
+@media (width < 48rem) {
+	.player {
+		padding-inline: var(--semantic-dimension-space-padding-medium);
+	}
+}
+
 .stage {
 	display: grid;
 	flex: 1;
@@ -66,6 +73,56 @@
 	--semantic-typography-prose-secondary-font-family: var(--semantic-typography-ui-secondary-font-family);
 
 	min-inline-size: 0;
+}
+
+/* Diagrams: the picture is the slide, so it is as large as its words stay readable. */
+
+.body svg[class~="pele"] {
+	--pele-surface: var(--semantic-color-background-fill-secondary-information);
+	--pele-fg: var(--semantic-color-text-primary);
+	--pele-border: var(--semantic-color-border-information);
+	--pele-line: var(--semantic-color-text-secondary);
+	--pele-radius: var(--semantic-dimension-radius-medium);
+}
+
+/* Drawn for small print in a chat; here it is the main thing. */
+.body figure:has(> svg[class~="pele"]) {
+	display: grid;
+	justify-items: center;
+}
+
+.body svg[class~="pele"] {
+	zoom: 1.35;
+}
+
+.body svg[class~="pele"] :is([data-id], [data-id] *) {
+	transition:
+		opacity 300ms ease-out,
+		fill 300ms ease-out,
+		stroke 300ms ease-out;
+}
+
+.body [class~="pele-node"][data-current] > :is(rect, circle, ellipse, polygon, path) {
+	fill: var(--semantic-color-background-fill-primary-information);
+	stroke: var(--semantic-color-background-fill-primary-information);
+}
+
+.body [class~="pele-node"][data-current] text {
+	fill: var(--semantic-color-text-on-primary-fill);
+}
+
+.body [class~="pele-edge"][data-current] path {
+	stroke: var(--semantic-color-background-fill-primary-information);
+	stroke-width: 2.5;
+}
+
+.body [class~="pele-edge-label"][data-current] text {
+	fill: var(--semantic-color-text-on-secondary-fill-information);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.body svg[class~="pele"] [data-later] {
+	opacity: 0.12;
 }
 
 .code {
@@ -161,6 +218,10 @@
 
 .pointer[data-shown] {
 	opacity: 1;
+}
+
+.pointer[data-part] {
+	border-color: transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {

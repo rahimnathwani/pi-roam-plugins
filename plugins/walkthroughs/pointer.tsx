@@ -21,12 +21,15 @@ export function Pointer({
 }) {
 	const mark = useRef<HTMLDivElement>(null);
 	const [box, setBox] = useState<Box>();
+	/** A part of a diagram stands out by itself (`build-up.ts`). */
+	const [onPart, setOnPart] = useState(false);
 	useEffect(() => {
 		const root = slide.current;
 		if (root === null || target === undefined) return setBox(undefined);
 		let shown = false;
 		const place = () => {
 			const found = boxOf(root, target);
+			setOnPart(target.kind === "words" && diagramPart(root, target.slug) !== undefined);
 			const from = root.getBoundingClientRect();
 			const now = found && {
 				x: found.x - from.x,
@@ -56,6 +59,7 @@ export function Pointer({
 		<div
 			aria-hidden="true"
 			className={styles.pointer}
+			data-part={onPart ? "" : undefined}
 			data-shown={box === undefined ? undefined : ""}
 			ref={mark}
 			style={
@@ -84,7 +88,8 @@ function bringIntoView(slide: HTMLElement, { y, height }: Box): void {
 }
 
 function boxOf(root: HTMLElement, target: Target): Box | undefined {
-	if (target.kind === "words") return nodeNamed(root, target.slug) ?? wordsIn(root, target.slug);
+	if (target.kind === "words")
+		return diagramPart(root, target.slug)?.getBoundingClientRect() ?? wordsIn(root, target.slug)?.box;
 	const lines = [...root.querySelectorAll<HTMLElement>("[data-line]")].filter(({ dataset }) => {
 		const line = Number(dataset.line);
 		return line >= target.first && line <= target.last;
@@ -96,18 +101,31 @@ function boxOf(root: HTMLElement, target: Target): Box | undefined {
 	return { x, y: Math.max(top, y), width, height: last.getBoundingClientRect().bottom - top };
 }
 
-/** A diagram's node by its id in the source. */
-function nodeNamed(root: HTMLElement, slug: string): DOMRect | undefined {
-	return [...root.querySelectorAll<SVGElement>("svg [data-id]")]
-		.find(({ dataset }) => slugOf(dataset.id ?? "") === slug)
-		?.getBoundingClientRect();
+/** The part of a diagram that `slug` names: by its id in the source, else by the words on it. */
+export function diagramPart(root: HTMLElement, slug: string): SVGElement | undefined {
+	const diagrams = [...root.querySelectorAll<SVGElement>("svg.pele")];
+	const named = diagrams
+		.flatMap((svg) => [...svg.querySelectorAll<SVGElement>("[data-id]")])
+		.find(({ dataset }) => slugOf(dataset.id ?? "") === slug);
+	if (named !== undefined) return named;
+	for (const svg of diagrams) {
+		const part = wordsIn(svg, slug)?.part;
+		if (part !== undefined) return part;
+	}
+	return undefined;
 }
 
 /** What ends a word though no space stands there. */
 const BLOCKS = "p, li, td, th, h1, h2, h3, h4, h5, h6, pre, tspan, text, figcaption, [data-line]";
 
-/** Words that the slide shows; the whole node for the words of one. */
-function wordsIn(root: HTMLElement, slug: string): DOMRect | undefined {
+interface Words {
+	readonly box: DOMRect;
+	/** The part of a diagram they stand on. */
+	readonly part: SVGElement | undefined;
+}
+
+/** The first place in `root` that shows the words of `slug`. */
+function wordsIn(root: Element, slug: string): Words | undefined {
 	const texts: { readonly node: Text; readonly start: number }[] = [];
 	let all = "";
 	let block: Element | null | undefined;
@@ -121,16 +139,15 @@ function wordsIn(root: HTMLElement, slug: string): DOMRect | undefined {
 		all += node.data;
 	}
 	const found = findWords(all, slug);
-	return found && rectOf(texts, found);
+	return found && placeOf(texts, found);
 }
 
-function rectOf(texts: readonly { readonly node: Text; readonly start: number }[], { start, end }: Stretch): DOMRect {
+function placeOf(texts: readonly { readonly node: Text; readonly start: number }[], { start, end }: Stretch): Words {
 	const at = (offset: number) => texts.findLast((text) => text.start <= offset)!;
 	const [first, last] = [at(start), at(end - 1)];
-	const node = first.node.parentElement?.closest("svg [data-id]");
-	if (node) return node.getBoundingClientRect();
 	const range = document.createRange();
 	range.setStart(first.node, start - first.start);
 	range.setEnd(last.node, end - last.start);
-	return range.getBoundingClientRect();
+	const part = first.node.parentElement?.closest<SVGElement>("svg.pele [data-id]") ?? undefined;
+	return { box: range.getBoundingClientRect(), part };
 }

@@ -46,6 +46,27 @@ export const SAMPLE: readonly SlideText[] = [
 	},
 ];
 
+/** What a model writes for an opening. */
+export const OPENING = `TITLE: You ask, and a small tool appears
+SHOW:
+\`\`\`mermaid
+flowchart LR
+  you[You] -->|ask| agent[Agent]
+  agent -->|writes| widget[Widget]
+\`\`\`
+SAY: You ask your [agent](#agent) for a chart. What comes back is a little [program](#widget), and it runs right there.
+---
+TITLE: What to watch for
+SHOW:
+\`\`\`mermaid
+sequenceDiagram
+  participant A as Agent
+  participant P as Page
+  A->>P: a new version
+  P-->>A: what you clicked
+\`\`\`
+SAY: First, how it gets [to the page](#a-new-version). Then how your clicks find [their way back](#what-you-clicked).`;
+
 /** A slide that is only a title. */
 export const slide = (title: string, narration: string): SlideText => ({ title, body: "", code: null, narration });
 

@@ -1,0 +1,157 @@
+// What starts a walkthrough before its writer does: the request in a message, the opening as a model writes it, the
+// rule for pictures; and all of it together in a real session.
+import assert from "node:assert/strict";
+import { rm } from "node:fs/promises";
+import { describe, it } from "node:test";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { TEST_MODEL_PROVIDER, type TestHarness, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
+import { fauxAssistantMessage, fauxText, fauxToolCall, type Message } from "@earendil-works/pi-roam/v1/worker";
+import { askedFor } from "../asking.ts";
+import type { SlideText } from "../contract.ts";
+import { OpeningReader } from "../opening-script.ts";
+import { checkPictures } from "../pictures.ts";
+import { pluginWithFakeVoice } from "./fake-voice.ts";
+import { OPENING } from "./sample.ts";
+
+describe("a request", () => {
+	for (const [message, topic] of [
+		["Male a walkthrough of how pi roam widgets work", "How pi roam widgets work"],
+		["make me a short walk-through on the job queue, please", "The job queue"],
+		["Can you do a walkthrough about Node.js streams? I know the basics.", "Node.js streams"],
+		["Another walkthrough explaining `takeLock`", undefined],
+		["a walkthrough of this file", undefined],
+		["Make a walkthrough of https://example.com/a", undefined],
+		["walk me through the login code", undefined],
+		["Don't make a walkthrough of the queue", undefined],
+		["If I ask for a walkthrough of the queue, use Michael", undefined],
+	] as const)
+		it(`${topic === undefined ? "may be one" : "is one"}: ${message}`, () => {
+			assert.deepEqual(askedFor(message), topic === undefined ? { kind: "maybe" } : { kind: "topic", topic });
+		});
+	it("is not in a message that names none", () => {
+		assert.equal(askedFor("Explain how the queue works, and walk the tree"), undefined);
+	});
+});
+
+/** What `text` gives when it comes `size` characters at a time. */
+function read(text: string, size = 7): SlideText[] {
+	const reader = new OpeningReader();
+	const slides: SlideText[] = [];
+	for (let at = 0; at < text.length; at += size) slides.push(...reader.take(text.slice(at, at + size)));
+	return [...slides, ...reader.end()];
+}
+
+describe("an opening", () => {
+	it("gives each slide when the next begins", () => {
+		const reader = new OpeningReader();
+		const [first, second] = OPENING.split("---\n");
+		assert.deepEqual(reader.take(first!), []);
+		assert.deepEqual(
+			reader.take("---\n").map(({ title }) => title),
+			["You ask, and a small tool appears"],
+		);
+		assert.deepEqual(reader.take(second!), []);
+		const [last] = reader.end();
+		assert.equal(last?.title, "What to watch for");
+		assert.match(last.body, /^```mermaid\nsequenceDiagram\n[\s\S]+```$/);
+	});
+	it("reads the same in any pieces", () => {
+		for (const size of [1, 3, 1_000]) assert.deepEqual(read(OPENING, size), read(OPENING));
+	});
+	it("keeps what works of a slide", () => {
+		const slide = (diagram: string, say: string) =>
+			read(`**TITLE:** One\nSHOW:\n\`\`\`mermaid\n${diagram}\n\`\`\`\n**SAY:** ${say}`)[0];
+		assert.equal(slide("flowchart LR\n  a --> b", "To [see](#c).")?.narration, "To see.");
+		assert.equal(slide("flowchart LR\n  a -->", "To [b](#b).")?.body, "");
+		assert.equal(read("TITLE: One\nSHOW:")[0], undefined);
+	});
+	it("says when nobody asked for one", () => {
+		const reader = new OpeningReader();
+		reader.take("N");
+		assert.equal(reader.declined, undefined);
+		assert.deepEqual(reader.take("O"), []);
+		assert.equal(reader.declined, true);
+	});
+});
+
+describe("pictures", () => {
+	const plain: SlideText = { title: "Words", body: "- One", code: null, narration: "One." };
+	const picture: SlideText = { ...plain, title: "Picture", body: "```mermaid\nflowchart LR\n  a --> b\n```" };
+	it("have to come after two slides without", () => {
+		checkPictures([picture], [plain, plain], 1);
+		checkPictures([plain, plain], [picture, plain, plain], 2);
+		assert.throws(() => checkPictures([plain], [plain, plain], 1), /number 3 in a row .*[\s\S]*sequenceDiagram/);
+		assert.throws(() => checkPictures([plain, plain], [plain], 0), /number 3 in a row/);
+	});
+	it("don't stop a slide elsewhere", () => {
+		checkPictures([plain, plain, plain], [picture], 3);
+	});
+});
+
+/** A session whose opening's writer and agent answer as `agent` and `writer` say, and what was asked of either. */
+async function inSession(
+	{ writer, agent }: { readonly writer: string; readonly agent: readonly (string | { readonly code: string })[] },
+	work: (h: TestHarness, asked: { readonly agent: Message[][] }) => Promise<void>,
+): Promise<void> {
+	const plugin = await pluginWithFakeVoice();
+	const server = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
+	try {
+		const h = await testHarness(server, { plugins: [plugin] }, context);
+		try {
+			const asked: { agent: Message[][] } = { agent: [] };
+			const answer = ({ messages }: { readonly messages: readonly Message[] }) => {
+				if (JSON.stringify(messages[0]).includes("first half minute"))
+					return fauxAssistantMessage([fauxText(writer)]);
+				const next = agent[asked.agent.length] ?? "Done.";
+				asked.agent.push([...messages]);
+				if (typeof next === "string") return fauxAssistantMessage([fauxText(next)]);
+				return fauxAssistantMessage([fauxToolCall("codemode", next)], { stopReason: "toolUse" });
+			};
+			h.respond(Array.from({ length: agent.length + 3 }, () => answer));
+			await work(h, asked);
+		} finally {
+			await h.close(context);
+		}
+	} finally {
+		await server.close(context);
+		await rm(plugin, { recursive: true, force: true });
+	}
+}
+
+/** What a model is told of the walkthrough beside a request, and before its next step. */
+const idIn = (messages: readonly Message[]) =>
+	/<walkthrough-started walkthrough=\\"([^"\\]+)/.exec(JSON.stringify(messages))?.[1];
+const clockIn = (messages: readonly Message[]) =>
+	/<walkthrough-clock>(.+?)<\/walkthrough-clock>/.exec(JSON.stringify(messages))?.[1];
+
+describe("in a session", () => {
+	it("a walkthrough begins with the request, and the agent goes on with it", async () => {
+		await inSession({ writer: OPENING, agent: [{ code: "return 1" }, "That's how."] }, async (h, asked) => {
+			await h.ask("Make a walkthrough of how widgets work", context);
+			const [first, second] = asked.agent;
+			const walkthrough = idIn(first!);
+			assert.ok(walkthrough);
+			assert.equal(idIn(second!), walkthrough);
+			assert.match(clockIn(first!)!, /You have added no slides yet\. Add slides in this step/);
+			// What came before the clock is the same in each request, for the provider's cache.
+			assert.deepEqual(second!.slice(0, first!.length - 1), first!.slice(0, -1));
+			// The next message gets its own answer, and nothing of a clock.
+			await h.ask("Thanks!", context);
+			assert.equal(clockIn(asked.agent[2]!), undefined);
+			assert.equal(idIn(asked.agent[2]!), walkthrough);
+		});
+	});
+	it("a message that only speaks of one starts none", async () => {
+		await inSession({ writer: "NO", agent: ["Sure."] }, async (h, asked) => {
+			await h.ask("Was the last walkthrough too long?", context);
+			assert.equal(asked.agent.length, 1);
+			assert.equal(idIn(asked.agent[0]!), undefined);
+		});
+	});
+	it("a writer that fails doesn't stop the agent", async () => {
+		await inSession({ writer: "I would love to!", agent: ["That's how."] }, async (h, asked) => {
+			await h.ask("Walk me through how widgets work", context);
+			assert.equal(idIn(asked.agent[0]!), undefined);
+		});
+	});
+});
