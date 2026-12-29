@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { TEST_MODEL_PROVIDER, type TestHarness, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
+import { Things } from "@earendil-works/pi-roam/v1/server";
+import {
+	TEST_MODEL_PROVIDER,
+	type TestHarness,
+	type TestServer,
+	testHarness,
+	testServer,
+} from "@earendil-works/pi-roam/v1/testing";
 import {
 	type Api,
 	fauxAssistantMessage,
@@ -14,7 +21,7 @@ import {
 	type Model,
 } from "@earendil-works/pi-roam/v1/worker";
 import { askedFor } from "../asking.ts";
-import type { SlideText } from "../contract.ts";
+import type { SlideText, WalkthroughId } from "../contract.ts";
 import { thinkingLess } from "../effort.ts";
 import { laterParts } from "../later-parts.ts";
 import { OpeningReader } from "../opening-script.ts";
@@ -145,6 +152,8 @@ describe("a diagram", () => {
 async function inSession(
 	{ writer, agent }: { readonly writer: string; readonly agent: readonly (string | { readonly code: string })[] },
 	work: (h: TestHarness, asked: { readonly agent: Message[][] }) => Promise<void>,
+	/** Before the agent's first answer. */
+	first: (server: TestServer, messages: readonly Message[]) => Promise<void> = async () => {},
 ): Promise<void> {
 	const plugin = await pluginWithFakeVoice();
 	const server = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
@@ -152,9 +161,10 @@ async function inSession(
 		const h = await testHarness(server, { plugins: [plugin] }, context);
 		try {
 			const asked: { agent: Message[][] } = { agent: [] };
-			const answer = ({ messages }: { readonly messages: readonly Message[] }) => {
+			const answer = async ({ messages }: { readonly messages: readonly Message[] }) => {
 				if (JSON.stringify(messages[0]).includes("first half minute"))
 					return fauxAssistantMessage([fauxText(writer)]);
+				if (asked.agent.length === 0) await first(server, messages);
 				const next = agent[asked.agent.length] ?? "Done.";
 				asked.agent.push([...messages]);
 				if (typeof next === "string") return fauxAssistantMessage([fauxText(next)]);
@@ -193,6 +203,22 @@ describe("in a session", () => {
 			assert.equal(clockIn(asked.agent[2]!), undefined);
 			assert.equal(idIn(asked.agent[2]!), walkthrough);
 		});
+	});
+	it("the agent goes on when someone deletes the walkthrough", async () => {
+		await inSession(
+			{ writer: OPENING, agent: [{ code: "return 1" }, "That's how."] },
+			async (h, asked) => {
+				await h.ask("Make a walkthrough of how widgets work", context);
+				assert.equal(asked.agent.length, 2);
+				assert.equal(idIn(asked.agent[1]!), idIn(asked.agent[0]!));
+				assert.equal(clockIn(asked.agent[1]!), undefined);
+			},
+			async (server, messages) => {
+				// Cast: the note names the walkthrough by its id.
+				const thing = idIn(messages) as WalkthroughId;
+				await server.host.root(async (ctx) => (await ctx.get(Things, {})).remove({ thing }, ctx), context);
+			},
+		);
 	});
 	it("a message that only speaks of one starts none", async () => {
 		await inSession({ writer: "NO", agent: ["Sure."] }, async (h, asked) => {

@@ -8,7 +8,9 @@ walkthrough"*.
 
 ## What it does
 
-- **Starts at once:** the first slide plays while the agent reads the code and writes the rest.
+- **Starts at once:** ask, and it opens and speaks within a few seconds, before the agent has read anything. The agent
+  writes the rest while you watch.
+- **Shows pictures:** diagrams and charts, whose parts appear as the voice comes to them.
 - **Shows the real code:** the lines of a file are copied into the slide, with their numbers. They stay as they were, and
   can be read when the machine is off.
 - **Reads along:** the narration is on the page with the current word marked. Click a word to play from there.
@@ -46,6 +48,21 @@ pi-roam plugin on rahimnathwani.walkthroughs
 
 The keys work while the player has the focus, and can be changed in Pi's Settings. The menu that shows the speed also has
 the voices. The speed is yours, on this device. The voice belongs to the walkthrough: another one says every slide again.
+
+## How it starts so fast
+
+Your message is enough for a title: *"Make a walkthrough of how the job queue works"* gives "How the job queue works",
+which is shown and said at once. Meanwhile a second, short request to the session's model writes the next half minute:
+why the subject matters, and what is hard about it. The session's agent takes over from there.
+
+- **What counts:** "a walkthrough of …", or a message that begins with "walk me through …". When you mention a walkthrough
+  in another way, the model decides whether you asked for one, which takes a few seconds longer.
+- **What it costs:** one more request to the same model, with the end of the conversation (4,000 characters) and about
+  500 tokens of answer. It is counted in the session's cost.
+- **Thinking:** while you are about to run out of slides, the agent thinks at the model's "low" level, whatever the session
+  is set to. Once it is ahead of you, your setting holds again.
+- **Sound without a press:** browsers allow it on a page you have used. One that doesn't shows the first slide, and waits
+  for **Play**.
 
 ## Who can do what
 
@@ -85,8 +102,9 @@ The tests run a real Pi Roam server. Only the voice is a stand-in, which hums a 
 | `contract.ts`, `store.ts`, `server.ts` | The walkthrough as a thing in Pi, and where it is kept |
 | `narrator.ts`, `voice/` | The queue of slides to be said, and the process that says them |
 | `voice/english/` | English to phonemes: the dictionary, numbers, units, and how code is read |
-| `guide.ts`, `worker.ts` | What agents are told and can do |
-| `walkthrough-view.tsx`, `player.ts`, `pointer.tsx` | The player |
+| `asking.ts`, `opening.ts`, `opening-script.ts` | How a walkthrough begins with the request |
+| `guide.ts`, `pictures.ts`, `worker.ts` | What agents are told and can do |
+| `walkthrough-view.tsx`, `player.ts`, `pointer.tsx`, `build-up.ts` | The player |
 
 `node tools/build-dictionary.ts` writes the dictionary again from its source.
 

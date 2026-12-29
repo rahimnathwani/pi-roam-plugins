@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "rahimnathwani.walkthroughs",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Walkthroughs",
 	"description": "Agents explain code and ideas in slides with a voice, played beside the chat.",
 	"icon": "menu_book",

@@ -46,7 +46,7 @@ import { OpeningReader, openingPrompt } from "./opening-script.ts";
 import { walkthroughsPlugin } from "./plugin.ts";
 import { Starts, serveStarted } from "./started.ts";
 
-/** How long the agent's first step waits to learn whether a walkthrough was asked for. */
+/** How long the agent's first step waits for a model that hasn't said yet whether a walkthrough was asked for. */
 const JUDGE_MS = 5_000;
 /** A model that hasn't written the opening by then is too slow for it. */
 const OPENING_MS = 40_000;
@@ -99,11 +99,11 @@ export function serveOpenings(host: FacetHost<PiRoamPrincipal>): void {
 							const less = latest.get(api.conversationId)?.hurried ? thinkingLess(model, payload) : undefined;
 							return less && { payload: less };
 						},
-						onRunEnd: async ({ kind }, api) => {
+						onRunEnd: ({ kind }, api) => {
 							const opening = latest.get(api.conversationId);
 							latest.delete(api.conversationId);
 							if (kind === "unanswered") opening?.stop();
-							await opening?.finish();
+							void opening?.finish();
 						},
 					}),
 				],
@@ -155,6 +155,7 @@ class Opening {
 	#walkthrough: WalkthroughId | undefined;
 	#began = 0;
 	#hurried = false;
+	#over = false;
 	/** How many of its slides are the opening's. */
 	#own = 0;
 
@@ -173,14 +174,19 @@ class Opening {
 
 	/** Never rejects: the agent answers with or without an opening. */
 	async #write(asked: Asked, messages: readonly Message[], api: HookApi, context: Context): Promise<void> {
-		const late = setTimeout(() => this.#start.resolve(undefined), JUDGE_MS);
+		// The agent goes on without one then, so none may come later.
+		const late = setTimeout(() => this.stop(), JUDGE_MS);
 		try {
 			const topic = asked.kind === "topic" ? asked.topic : undefined;
-			if (topic !== undefined) await this.#add([titleCard(topic)]);
+			if (topic !== undefined) {
+				clearTimeout(late);
+				await this.#add([titleCard(topic)]);
+			}
 			const reader = new OpeningReader();
 			for await (const piece of this.#ask(openingPrompt(topic), messages, api, context)) {
 				const slides = reader.take(piece);
 				if (reader.declined) return;
+				if (reader.declined === false) clearTimeout(late);
 				await this.#add(slides);
 			}
 			await this.#add(reader.end());
@@ -254,12 +260,15 @@ class Opening {
 
 	/** What the agent has to know before its next step; nothing once it has finished the walkthrough. */
 	async left(): Promise<string | undefined> {
-		if (this.#walkthrough === undefined) return undefined;
-		const [slides, finished] = await this.#run(async (ctx) => {
-			const read = await getThingWith(WalkthroughKind, this.#walkthrough!, "read", ctx);
-			return [(await until(read.slides, () => true, ctx)).rows, read.finished.value] as const;
-		});
 		this.#hurried = false;
+		const walkthrough = this.#walkthrough;
+		if (walkthrough === undefined || this.#over) return undefined;
+		const read = this.#run(async (ctx) => {
+			const held = await getThingWith(WalkthroughKind, walkthrough, "read", ctx);
+			return { slides: (await until(held.slides, () => true, ctx)).rows, finished: held.finished.value };
+		});
+		// Someone may have deleted it, which is no reason for the agent to stop.
+		const { slides, finished } = await read.catch(() => ({ slides: [], finished: true }));
 		if (finished) return undefined;
 		const written = slides.reduce((sum, { narration }) => sum + secondsOf(narration), 0);
 		const watched = (Date.now() - this.#began) / 1_000 - SOUND_SECONDS;
@@ -275,6 +284,7 @@ class Opening {
 
 	/** The agent adds nothing more: once the opening is written, neither does anyone else. */
 	async finish(): Promise<void> {
+		this.#over = true;
 		await this.#written;
 		const walkthrough = this.#walkthrough;
 		if (walkthrough === undefined) return;
