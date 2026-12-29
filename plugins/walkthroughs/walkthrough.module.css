@@ -17,7 +17,6 @@
 }
 
 .stage {
-	container-type: size;
 	display: grid;
 	flex: 1;
 	min-block-size: 0;
@@ -93,9 +92,11 @@
 }
 
 .body svg[class~="pele"] {
-	/* In sight as a whole, unless its words would get too small. */
-	max-block-size: max(9rem, 50cqb);
-	zoom: 1.35;
+	--larger: 1.35;
+
+	/* In sight as a whole under its title, unless its words would get too small. */
+	max-block-size: max(9rem, var(--stage-height) * 0.66 / var(--larger));
+	zoom: var(--larger);
 }
 
 .body svg[class~="pele"] :is([data-id], [data-id] *) {

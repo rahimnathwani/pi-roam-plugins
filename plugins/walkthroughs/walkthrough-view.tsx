@@ -89,7 +89,7 @@ export function WalkthroughScreen({
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: its buttons are what has the focus.
 		<div className={styles.player} data-walkthrough={slide?.slide ?? ""} onKeyDown={pressFocused}>
-			<div className={styles.stage}>
+			<div className={styles.stage} ref={measured}>
 				{slide === undefined ? (
 					<Text className={styles.empty}>{t("empty")}</Text>
 				) : (
@@ -129,6 +129,14 @@ export function WalkthroughScreen({
 			<audio {...player.audio} preload="auto" />
 		</div>
 	);
+}
+
+/** Tells the styles how high the stage is, which decides how large a diagram may be. */
+function measured(stage: HTMLElement | null): (() => void) | undefined {
+	if (stage === null) return undefined;
+	const resized = new ResizeObserver(() => stage.style.setProperty("--stage-height", `${stage.clientHeight}px`));
+	resized.observe(stage);
+	return () => resized.disconnect();
 }
 
 /** Whether `thing` was made just now, for someone who has used this page: they asked for it and want to hear it. */
