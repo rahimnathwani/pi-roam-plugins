@@ -22,8 +22,9 @@ Slides can hold Markdown, tables, maths, Mermaid diagrams, diffs and code.
 
 ## Install
 
-You need Pi Roam 1.12 or later. In **Plugins → Add plugin**, enter
-`https://github.com/rahimnathwani/pi-roam-plugins`, then switch **Walkthroughs** on. Or run:
+You need Pi Roam 1.12 or later, and [npm](https://nodejs.org/en/download) on the machine it runs on, which Pi's own
+installer doesn't bring. In **Plugins → Add plugin**, enter `https://github.com/rahimnathwani/pi-roam-plugins`, then
+switch **Walkthroughs** on. Or run:
 
 ```sh
 pi-roam plugin install https://github.com/rahimnathwani/pi-roam-plugins

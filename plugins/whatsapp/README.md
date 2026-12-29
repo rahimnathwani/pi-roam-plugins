@@ -20,8 +20,9 @@ groups. Your private chat and each group have their own Pi session.
 
 ## Install
 
-You need Pi Roam 1.12 or later. In **Plugins → Add plugin**, enter
-`https://github.com/rahimnathwani/pi-roam-plugins`, then switch **WhatsApp** on. Or run:
+You need Pi Roam 1.12 or later, and [npm](https://nodejs.org/en/download) on the machine it runs on, which Pi's own
+installer doesn't bring. In **Plugins → Add plugin**, enter `https://github.com/rahimnathwani/pi-roam-plugins`, then
+switch **WhatsApp** on. Or run:
 
 ```sh
 pi-roam plugin install https://github.com/rahimnathwani/pi-roam-plugins

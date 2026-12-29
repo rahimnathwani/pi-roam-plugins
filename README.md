@@ -10,8 +10,11 @@ to begin with.
 
 ## Install
 
-You need Pi Roam 1.12 or later. In **Plugins → Add plugin**, enter `https://github.com/rahimnathwani/pi-roam-plugins`, or
-run:
+You need Pi Roam 1.12 or later, and npm on the machine it runs on: Pi fetches a plugin's packages with it, and Pi's own
+installer doesn't bring it. npm comes with [Node](https://nodejs.org/en/download). Without it, Pi says
+"installing its dependencies failed".
+
+In **Plugins → Add plugin**, enter `https://github.com/rahimnathwani/pi-roam-plugins`, or run:
 
 ```sh
 pi-roam plugin install https://github.com/rahimnathwani/pi-roam-plugins
