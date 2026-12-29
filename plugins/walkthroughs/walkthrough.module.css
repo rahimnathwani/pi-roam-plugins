@@ -94,7 +94,7 @@
 
 .body svg[class~="pele"] {
 	/* In sight as a whole, unless its words would get too small. */
-	max-block-size: max(16rem, 58cqb);
+	max-block-size: max(9rem, 50cqb);
 	zoom: 1.35;
 }
 

@@ -5,9 +5,17 @@ import { rm } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { TEST_MODEL_PROVIDER, type TestHarness, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
-import { fauxAssistantMessage, fauxText, fauxToolCall, type Message } from "@earendil-works/pi-roam/v1/worker";
+import {
+	type Api,
+	fauxAssistantMessage,
+	fauxText,
+	fauxToolCall,
+	type Message,
+	type Model,
+} from "@earendil-works/pi-roam/v1/worker";
 import { askedFor } from "../asking.ts";
 import type { SlideText } from "../contract.ts";
+import { thinkingLess } from "../effort.ts";
 import { laterParts } from "../later-parts.ts";
 import { OpeningReader } from "../opening-script.ts";
 import { checkPictures } from "../pictures.ts";
@@ -89,6 +97,25 @@ describe("pictures", () => {
 	});
 	it("don't stop a slide elsewhere", () => {
 		checkPictures([plain, plain, plain], [picture], 3);
+	});
+});
+
+describe("thinking", () => {
+	const low = (payload: unknown, thinkingLevelMap?: Model<Api>["thinkingLevelMap"]) =>
+		// Cast: the levels are all that is read of a model.
+		thinkingLess({ thinkingLevelMap } as Model<Api>, payload);
+	it("is taken down to low, in the words of the provider", () => {
+		assert.deepEqual(low({ a: 1, reasoning_effort: "high" }), { a: 1, reasoning_effort: "low" });
+		assert.deepEqual(low({ reasoning_effort: "max" }, { low: "brief" }), { reasoning_effort: "brief" });
+		assert.deepEqual(low({ reasoning: { effort: "high", summary: "auto" } }), {
+			reasoning: { effort: "low", summary: "auto" },
+		});
+		assert.deepEqual(low({ output_config: { effort: "medium" } }), { output_config: { effort: "low" } });
+	});
+	it("stays as it is where it is low already, or the model has no low", () => {
+		for (const payload of [{}, { reasoning_effort: "none" }, { reasoning: null }, "text"])
+			assert.equal(low(payload), undefined);
+		assert.equal(low({ reasoning_effort: "high" }, { low: null }), undefined);
 	});
 });
 

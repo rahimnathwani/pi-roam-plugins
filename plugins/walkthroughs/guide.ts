@@ -18,9 +18,13 @@ await tools.${tool("add")}({ walkthrough: ${walkthrough}, slides: [
 ] });
 \`\`\``;
 
+/** What it takes, for an agent that would look it up first. */
+const SIGNATURE = `Its arguments: \`{ walkthrough, slides: { title, narration, body?, code?: { path, first?, last? } }[], after? }\`. It answers \`{ slides: { slide, seconds }[] }\`; ${tool("finish")} takes \`{ walkthrough }\`.`;
+
 const AHEAD = `Someone is watching while you write, so stay ahead of them:
 - Add the first slides after reading one or two things, not after planning everything. You need no outline: what you learn next goes into the next slides.
 - One script does both: first add the slides you can write now, one to three of them, then read what the next ones need and return it.
+- Don't plan or draft slides in your thoughts: write them straight into the call. A few sentences of thought per step are enough.
 - Six to ten slides are enough for most subjects. End with the takeaway, then ${tool("finish")}. You can still change slides after that.`;
 
 const RULES = `Slides:
@@ -35,7 +39,7 @@ Narration:
 - Point while you talk, two to four times per slide: the parts of a diagram appear as the voice comes to them. \`[the queue](#job-queue)\` marks the words "job queue" where the slide shows them, such as a part of its diagram or the label of an arrow, written in lower case with hyphens. \`[takes the lock](#12-14)\` marks lines 12 to 14 of the slide's code, numbered as in the file. The words in the brackets are said.
 - Put names from code in backticks: \`takeLock()\` is then said "take lock". No lists, headings, emoji or addresses.
 
-A slide that wouldn't work is refused with the reason, and nothing of that call is kept.`;
+A slide whose diagram can't be drawn is refused with the reason, and nothing of that call is kept.`;
 
 const LATER = `Someone watching can ask about a slide. It reaches you as their message, a \`<walkthrough-question walkthrough="…" slide="…" at="…">\` element: \`at\` is what was being said when they stopped. Answer in the chat. When the answer belongs in the walkthrough, also ${tool("revise")} that slide or ${tool("add")} one \`after\` it.
 
@@ -59,9 +63,10 @@ export const NEXT = `${AHEAD}\n\n${RULES}`;
 /** What stands beside the request for walkthrough `walkthrough`, which Pi has started. */
 export function startedNote(walkthrough: WalkthroughId): string {
 	return `<walkthrough-started walkthrough="${walkthrough}">
-Pi has made this walkthrough for the request above and opened it beside the chat. It is playing now, with an opening of about half a minute that says what the question is and why it matters. Don't make or open another, and don't repeat the opening. You write everything that explains the subject, from this step on, with this tool (no need to look it up):
+Pi has made this walkthrough for the request above and opened it beside the chat. It is playing now, with an opening of about half a minute that says what the question is and why it matters. Don't make or open another, and don't repeat the opening. You write everything that explains the subject, from this step on, with this tool, as here. You have all of it in front of you, so don't look it up:
 
 ${example(JSON.stringify(walkthrough))}
+${SIGNATURE}
 
 ${AHEAD}
 

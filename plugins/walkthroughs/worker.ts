@@ -52,6 +52,7 @@ import { GUIDE, NEXT } from "./guide.ts";
 import { secondsOf } from "./narration.ts";
 import { serveOpenings } from "./opening.ts";
 import { checkPictures } from "./pictures.ts";
+import { withoutLostLinks } from "./slide-check.ts";
 
 export default defineFacet((host, self) => {
 	serveOpenings(host);
@@ -86,6 +87,15 @@ const WHICH = described(WalkthroughId, `From ${agentTool(Workspace.name, "things
 const Done = obj({ done: bool() });
 const seconds = described(int(), "About how long its narration is.");
 const Written = arr(obj({ slide: SlideId, seconds }));
+const lost = opt(
+	described(arr(str()), "What the narrations point at that isn't there. These words are said without pointing."),
+);
+
+/** What the slides' narrations point at that isn't there, for the agent; nothing when all is well. */
+const lostOf = (made: readonly { readonly lost: readonly string[] }[]): { lost?: string[] } => {
+	const all = made.flatMap(({ lost }) => lost);
+	return all.length === 0 ? {} : { lost: all };
+};
 
 function make(here: SessionObjects["here"]) {
 	return defineTool({
@@ -102,19 +112,21 @@ function make(here: SessionObjects["here"]) {
 			voice: opt(described(Voice, `Only when the person asked for another than ${FIRST_VOICE}.`)),
 			slides: opt(NewSlides),
 		}),
-		structuredOutputSchema: obj({ walkthrough: WalkthroughId, slides: Written, next: str() }),
+		structuredOutputSchema: obj({ walkthrough: WalkthroughId, slides: Written, lost, next: str() }),
 		execute: async ({ workspace, name, voice, slides = [] }, api, context) => {
-			const texts = await written(slides, api, context);
+			const made = (await written(slides, api, context)).map(withoutLostLinks);
+			const texts = made.map(({ slide }) => slide);
 			checkPictures([], texts, 0);
 			const input = { slides: texts, ...(voice === undefined ? {} : { voice }) };
 			return answered(
 				await chord(async (ctx) => {
 					const walkthrough = await makeAsAgents(here, workspace, WalkthroughKind, { name, input }, ctx);
-					const made = await getThingWith(WalkthroughKind, walkthrough, "read", ctx);
-					const { rows } = await until(made.slides, () => true, ctx);
+					const held = await getThingWith(WalkthroughKind, walkthrough, "read", ctx);
+					const { rows } = await until(held.slides, () => true, ctx);
 					return {
 						walkthrough,
 						slides: rows.map(({ slide, narration }) => ({ slide, seconds: secondsOf(narration) })),
+						...lostOf(made),
 						next: NEXT,
 					};
 				}, context),
@@ -130,9 +142,10 @@ function add() {
 			"Adds slides to a walkthrough, at its end or behind the slide `after`. Answers their ids in order, and " +
 			"about how long each is.",
 		parameters: obj({ walkthrough: WHICH, slides: NewSlides, after: opt(SlideId) }),
-		structuredOutputSchema: obj({ slides: Written }),
+		structuredOutputSchema: obj({ slides: Written, lost }),
 		execute: async ({ walkthrough, slides, after }, api, context) => {
-			const texts = await written(slides, api, context);
+			const made = (await written(slides, api, context)).map(withoutLostLinks);
+			const texts = made.map(({ slide }) => slide);
 			const place = after === undefined ? {} : { after };
 			const added = await chord(async (ctx) => {
 				const write = await writable(walkthrough, ctx);
@@ -143,6 +156,7 @@ function add() {
 			}, context);
 			return answered({
 				slides: added.map((slide, at) => ({ slide, seconds: secondsOf(texts[at]!.narration) })),
+				...lostOf(made),
 			});
 		},
 	});

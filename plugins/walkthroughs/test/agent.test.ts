@@ -107,14 +107,6 @@ it("tells the agent what is wrong with a slide, and keeps nothing of the call", 
 			`try { await w.make({ name: "x", slides: [${slide}] }); return "made"; } catch (error) { return error.message; }`,
 		);
 	assert.match(
-		await refused(`{ title: "A", narration: "See [this](#3)." }`),
-		/points at lines #3, but the slide has no `code`/,
-	);
-	assert.match(
-		await refused(`{ title: "A", narration: "See [this](#the-queue)." }`),
-		/points at #the-queue, but the slide shows no such words/,
-	);
-	assert.match(
 		await refused(`{ title: "A", body: "\`\`\`mermaid\\ngraph TB\\n a -->\\n\`\`\`", narration: "See." }`),
 		/Mermaid diagram can't be drawn: Parse error on line 2/,
 	);
@@ -123,6 +115,17 @@ it("tells the agent what is wrong with a slide, and keeps nothing of the call", 
 		await refused(`{ title: "A", code: { path: "/no/such/file" }, narration: "See." }`),
 		/no.such.file can't be read/,
 	);
+});
+
+it("says the words of a link that points at nothing, and tells the agent", async () => {
+	const { lost, narration } = answerOf(
+		await script(`
+			const { walkthrough, lost } = await w.make({ name: "x", slides: [{ title: "A lock", narration: "See [this](#3) and [that](#the-queue), but [a lock](#lock)." }] });
+			return { lost, narration: (await w.read({ walkthrough })).slides[0].narration };`),
+	);
+	assert.match(lost[0], /points at lines #3, but the slide has no `code`/);
+	assert.match(lost[1], /points at #the-queue, but the slide shows no such words/);
+	assert.equal(narration, "See this and that, but [a lock](#lock).");
 });
 
 it("goes on after a slide it can't say, and says it again when asked", async () => {

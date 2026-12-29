@@ -39,6 +39,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { type Asked, askedFor } from "./asking.ts";
 import { type SlideText, type WalkthroughId, WalkthroughKind } from "./contract.ts";
+import { thinkingLess } from "./effort.ts";
 import { startedNote } from "./guide.ts";
 import { secondsOf } from "./narration.ts";
 import { OpeningReader, openingPrompt } from "./opening-script.ts";
@@ -92,6 +93,11 @@ export function serveOpenings(host: FacetHost<PiRoamPrincipal>): void {
 								}
 							}
 							return await told(messages, api.conversationId, openings);
+						},
+						// Nobody should sit in silence while the agent thinks; ahead of them, it thinks as it is set to.
+						beforeProviderRequest: ({ model, payload }, api) => {
+							const less = latest.get(api.conversationId)?.hurried ? thinkingLess(model, payload) : undefined;
+							return less && { payload: less };
 						},
 						onRunEnd: async ({ kind }, api) => {
 							const opening = latest.get(api.conversationId);
@@ -148,6 +154,7 @@ class Opening {
 	#written = Promise.resolve();
 	#walkthrough: WalkthroughId | undefined;
 	#began = 0;
+	#hurried = false;
 	/** How many of its slides are the opening's. */
 	#own = 0;
 
@@ -240,6 +247,11 @@ class Opening {
 		});
 	}
 
+	/** Whether the person was about to run out of slides when the agent's step began. */
+	get hurried(): boolean {
+		return this.#hurried;
+	}
+
 	/** What the agent has to know before its next step; nothing once it has finished the walkthrough. */
 	async left(): Promise<string | undefined> {
 		if (this.#walkthrough === undefined) return undefined;
@@ -247,10 +259,13 @@ class Opening {
 			const read = await getThingWith(WalkthroughKind, this.#walkthrough!, "read", ctx);
 			return [(await until(read.slides, () => true, ctx)).rows, read.finished.value] as const;
 		});
+		this.#hurried = false;
 		if (finished) return undefined;
 		const written = slides.reduce((sum, { narration }) => sum + secondsOf(narration), 0);
 		const watched = (Date.now() - this.#began) / 1_000 - SOUND_SECONDS;
-		return clockNote(Math.round(written - watched), slides.length - this.#own);
+		const left = Math.round(written - watched);
+		this.#hurried = left < HURRY_SECONDS;
+		return clockNote(left, slides.length - this.#own);
 	}
 
 	/** Leaves the opening as far as it is written. */

@@ -25,6 +25,22 @@ export function checkSlide(slide: SlideText): void {
 	}
 }
 
+/**
+ * `slide` without the links that point at nothing it shows, and what was wrong with each: its words are said all the
+ * same, and while someone is waiting for the slide that is worth more than the pointer.
+ */
+export function withoutLostLinks(slide: SlideText): { readonly slide: SlideText; readonly lost: readonly string[] } {
+	let { narration } = slide;
+	const lost: string[] = [];
+	for (const cue of paragraphsOf(narration).flatMap(({ cues }) => cues)) {
+		const error = cueError(cue, slide);
+		if (error === undefined) continue;
+		lost.push(error);
+		narration = narration.replaceAll(`](${cue.href})`, "](#)").replace(/\[([^\]]*)\]\(#\)/g, "$1");
+	}
+	return { slide: { ...slide, narration }, lost };
+}
+
 export function linesOf({ text }: Pick<Code, "text">): string[] {
 	return text.split("\n");
 }

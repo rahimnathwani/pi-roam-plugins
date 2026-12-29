@@ -1,8 +1,7 @@
 // The opening as a model writes it: a few slides in a plain form that can be read while it is still being written, so
 // the first is on the screen before the last is thought of.
 import type { SlideText } from "./contract.ts";
-import { paragraphsOf } from "./narration.ts";
-import { checkSlide } from "./slide-check.ts";
+import { checkSlide, withoutLostLinks } from "./slide-check.ts";
 
 /** What a model answers when nobody asked for a walkthrough. */
 const NO = "NO";
@@ -96,18 +95,14 @@ const plain = (text = "") =>
 
 /** The slide with what doesn't work taken out: nobody is there to correct it, and a plain slide is better than none. */
 function usable(slide: SlideText): SlideText | undefined {
-	const unlinked = {
-		...slide,
-		narration: paragraphsOf(slide.narration)
-			.map(({ text }) => text)
-			.join("\n\n"),
-	};
-	return [slide, unlinked, { ...unlinked, body: "" }].find((each) => {
-		try {
-			checkSlide(each);
-			return true;
-		} catch {
-			return false;
-		}
-	});
+	return [slide, { ...slide, body: "" }]
+		.map((each) => withoutLostLinks(each).slide)
+		.find((each) => {
+			try {
+				checkSlide(each);
+				return true;
+			} catch {
+				return false;
+			}
+		});
 }
