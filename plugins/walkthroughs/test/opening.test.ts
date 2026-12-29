@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { TEST_MODEL_PROVIDER, type TestHarness, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall, type Message } from "@earendil-works/pi-roam/v1/worker";
 import { askedFor } from "../asking.ts";
+import { laterParts } from "../build-up.ts";
 import type { SlideText } from "../contract.ts";
 import { OpeningReader } from "../opening-script.ts";
 import { checkPictures } from "../pictures.ts";
@@ -85,6 +86,23 @@ describe("pictures", () => {
 	});
 	it("don't stop a slide elsewhere", () => {
 		checkPictures([plain, plain, plain], [picture], 3);
+	});
+});
+
+describe("a diagram", () => {
+	const later = (kind: "parts" | "story", parts: string[], there: string[], next: string[]) => [
+		...laterParts(kind, parts, new Set(there), new Set(next)),
+	];
+	it("shows a part and its arrows when the voice comes to it", () => {
+		const parts = ["you", "agent", "my_page", "L_you_agent_0", "L_agent_my_page_0"];
+		assert.deepEqual(later("parts", parts, ["agent"], ["my_page"]), ["my_page", "L_agent_my_page_0"]);
+		assert.deepEqual(later("parts", parts, ["agent", "my_page"], ["agent"]), []);
+	});
+	it("tells a sequence in order, with everyone there from the start", () => {
+		const parts = ["A", "S", "i0", "i1", "i2", "i3"];
+		assert.deepEqual(later("story", parts, [], ["A", "i1"]), ["i0", "i1", "i2", "i3"]);
+		assert.deepEqual(later("story", parts, ["i1"], ["i3"]), ["i2", "i3"]);
+		assert.deepEqual(later("story", parts, ["i1"], ["S"]), []);
 	});
 });
 

@@ -47,10 +47,15 @@ export function useBuildUp(
 				const idsOf = (some: ReadonlySet<Element>) =>
 					new Set(parts.filter((part) => some.has(part)).map(({ dataset }) => dataset.id!));
 				const now = idsOf(there);
-				const waiting = idsOf(later).difference(now);
+				const hidden = laterParts(
+					svg.querySelector(".pele-message") === null ? "parts" : "story",
+					parts.map(({ dataset }) => dataset.id!),
+					now,
+					idsOf(later),
+				);
 				for (const part of parts) {
 					const id = part.dataset.id!;
-					part.toggleAttribute(LATER, waiting.has(id) || endsOf(id, waiting));
+					part.toggleAttribute(LATER, hidden.has(id));
 					part.toggleAttribute(CURRENT, id === current);
 				}
 			}
@@ -65,6 +70,28 @@ export function useBuildUp(
 				for (const part of root.querySelectorAll(`[${mark}]`)) part.removeAttribute(mark);
 		};
 	}, [slide, cues, begun, building]);
+}
+
+/** A message of a sequence diagram, by its number from the top. */
+const MESSAGE = /^i(\d+)$/;
+
+/**
+ * Which of a diagram's `parts` come later, when the voice has been at `there` and will be at `later`. A `story`, a
+ * sequence diagram, is told from the top, so its messages come in order, those between two that the voice names too, and
+ * who takes part is there from the start.
+ */
+export function laterParts(
+	kind: "parts" | "story",
+	parts: readonly string[],
+	there: ReadonlySet<string>,
+	later: ReadonlySet<string>,
+): ReadonlySet<string> {
+	const waiting = later.difference(there);
+	if (kind === "parts") return new Set(parts.filter((id) => waiting.has(id) || endsOf(id, waiting)));
+	const numberOf = (id: string) => Number(MESSAGE.exec(id)?.[1] ?? -1);
+	if (![...waiting].some((id) => numberOf(id) >= 0)) return new Set();
+	const reached = Math.max(-1, ...[...there].map(numberOf));
+	return new Set(parts.filter((id) => numberOf(id) > reached));
 }
 
 /** Whether the arrow `id` (`L_<from>_<to>_<number>` in a flowchart) starts or ends at one of `parts`. */

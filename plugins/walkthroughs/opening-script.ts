@@ -25,7 +25,7 @@ Two slides:
 1. The question itself, made concrete: a moment the viewer knows, and what is puzzling or at stake in it.
 2. The way there: the parts the question names, and what the viewer should watch for in what follows.
 
-- Say only what is true without looking anything up. No file names, function names, numbers or claims about how it works inside: your colleague would have to take them back.
+- Say only what is true without looking anything up. Nothing about how it works inside, not even what seems likely: no "at once", no "nothing is sent", no "two things", no file names, no numbers. Your colleague would have to take it back. Ask instead: "Where does the click go?"
 - Each slide has a small diagram of what you talk about: a flowchart, or a sequenceDiagram for who talks to whom. Two to five parts, labels of one to three words, no parentheses or quotes in them. Draw only parts that the question names or that everybody knows.
 - 30 to 45 words of speech per slide: short sentences, said as to a colleague at your desk. No greeting, no "in this walkthrough", no "slide".
 - Where you speak of a part of the diagram, link the words to its label, in lower case with hyphens: "your [agent](#agent) answers". One or two links per slide.`;
