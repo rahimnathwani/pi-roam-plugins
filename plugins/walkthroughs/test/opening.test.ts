@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { TEST_MODEL_PROVIDER, type TestHarness, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall, type Message } from "@earendil-works/pi-roam/v1/worker";
 import { askedFor } from "../asking.ts";
-import { laterParts } from "../build-up.ts";
 import type { SlideText } from "../contract.ts";
+import { laterParts } from "../later-parts.ts";
 import { OpeningReader } from "../opening-script.ts";
 import { checkPictures } from "../pictures.ts";
 import { pluginWithFakeVoice } from "./fake-voice.ts";
@@ -22,7 +22,10 @@ describe("a request", () => {
 		["Another walkthrough explaining `takeLock`", undefined],
 		["a walkthrough of this file", undefined],
 		["Make a walkthrough of https://example.com/a", undefined],
-		["walk me through the login code", undefined],
+		["Walk me through how Pi decides what to load. The source is here.", "How Pi decides what to load"],
+		["Could you please walk us through the login code?", "The login code"],
+		["walk me through it", undefined],
+		["The docs walk me through the login code", undefined],
 		["Don't make a walkthrough of the queue", undefined],
 		["If I ask for a walkthrough of the queue, use Michael", undefined],
 	] as const)
@@ -97,6 +100,11 @@ describe("a diagram", () => {
 		const parts = ["you", "agent", "my_page", "L_you_agent_0", "L_agent_my_page_0"];
 		assert.deepEqual(later("parts", parts, ["agent"], ["my_page"]), ["my_page", "L_agent_my_page_0"]);
 		assert.deepEqual(later("parts", parts, ["agent", "my_page"], ["agent"]), []);
+		// An arrow brings its ends.
+		assert.deepEqual(later("parts", parts, ["L_you_agent_0"], ["agent", "my_page"]), [
+			"my_page",
+			"L_agent_my_page_0",
+		]);
 	});
 	it("tells a sequence in order, with everyone there from the start", () => {
 		const parts = ["A", "S", "i0", "i1", "i2", "i3"];
@@ -168,7 +176,7 @@ describe("in a session", () => {
 	});
 	it("a writer that fails doesn't stop the agent", async () => {
 		await inSession({ writer: "I would love to!", agent: ["That's how."] }, async (h, asked) => {
-			await h.ask("Walk me through how widgets work", context);
+			await h.ask("Can you do that as a walkthrough?", context);
 			assert.equal(idIn(asked.agent[0]!), undefined);
 		});
 	});

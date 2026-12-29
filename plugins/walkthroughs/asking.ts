@@ -7,9 +7,12 @@ export type Asked =
 	| { readonly kind: "maybe" };
 
 const NAMED = /\bwalk(?:[- ]?through|(?:ing|s)?\s+(?:me|us)\s+through)\b/i;
-/** "a walkthrough of …", with a few words such as "short" between. */
-const TOPIC =
-	/\b(?:an?|another|one)\s+(?:[\w-]+\s+){0,3}?walk[- ]?through\s+(?:of|on|about|for|explaining|showing|covering)\s+(.+)/i;
+const TOPICS = [
+	// "a walkthrough of …", with a few words such as "short" between.
+	/\b(?:an?|another|one)\s+(?:[\w-]+\s+){0,3}?walk[- ]?through\s+(?:of|on|about|for|explaining|showing|covering)\s+(.+)/i,
+	// "walk me through …" as the first thing said.
+	/^\W*(?:(?:hey|hi|ok|please|pi|now|(?:can|could|would|will) you)\W+)*walk\s+(?:me|us)\s+through\s+(.+)/i,
+];
 /** What comes before a walkthrough that isn't wanted, or not yet. */
 const DOUBT = /\b(?:not|never|without|instead|don['’]?t|no need|if|when|should|after)\b/i;
 /** A topic that only means something with what was said before, or that nobody would say aloud. */
@@ -19,8 +22,8 @@ const TOPIC_MAX = 90;
 
 export function askedFor(message: string): Asked | undefined {
 	if (!NAMED.test(message)) return undefined;
-	const found = TOPIC.exec(message);
-	if (found === null || DOUBT.test(message.slice(0, found.index))) return { kind: "maybe" };
+	const found = TOPICS.map((topic) => topic.exec(message)).find((match) => match !== null);
+	if (found === undefined || DOUBT.test(message.slice(0, found.index))) return { kind: "maybe" };
 	const topic = found[1]!
 		.split(/[.?!](?=\s|$)|[;\n]/)[0]!
 		.replace(/[\s,:]+(?:please|thanks|thank you)?$/i, "")

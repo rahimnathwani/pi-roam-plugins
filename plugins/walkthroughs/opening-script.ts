@@ -15,22 +15,25 @@ SHOW:
 flowchart LR
   you[You] -->|ask| agent[Agent]
 \`\`\`
-SAY: what the voice says
+SAY: You ask your [agent](#agent) for something small.
 ---
 TITLE: …`;
 
-const RULES = `You write the first half minute of a slide walkthrough that a voice tells. It plays while a colleague of yours reads up on the subject and writes the rest, so you know nothing but what is below.
+const RULES = `You write the first half minute of a slide walkthrough that a voice tells. It plays while a colleague of yours reads up on the subject and writes the rest. They will explain how it works. You make the viewer want to know.
 
-Two slides:
-1. The question itself, made concrete: a moment the viewer knows, and what is puzzling or at stake in it.
-2. The way there: the parts the question names, and what the viewer should watch for in what follows.
+Three slides:
+1. A concrete scene in which someone meets this subject: who does what, and what they get. 12 to 20 words of speech, because the viewer is waiting for it.
+2. What is hard or surprising about it: what could go wrong if it were done in the obvious way, or what has to fit together. 30 to 40 words.
+3. The one or two questions that the rest answers, each about a part of the picture. 25 to 35 words.
 
-- Say only what is true without looking anything up. Nothing about how it works inside, not even what seems likely: no "at once", no "nothing is sent", no "two things", no file names, no numbers. Your colleague would have to take it back. Ask instead: "Where does the click go?"
-- Each slide has a small diagram of what you talk about: a flowchart, or a sequenceDiagram for who talks to whom. Two to five parts, labels of one to three words, no parentheses or quotes in them. Draw only parts that the question names or that everybody knows.
-- 30 to 45 words of speech per slide: short sentences, said as to a colleague at your desk. No greeting, no "in this walkthrough", no "slide".
-- Where you speak of a part of the diagram, link the words to its label, in lower case with hyphens: "your [agent](#agent) answers". One or two links per slide.`;
+- Common knowledge about the subject is welcome. But you haven't looked at any code or document: when the subject is a particular program or project, don't say how it is built, and don't guess.
+- Talk about the subject only. Never about "the question", "the parts", "this walkthrough", slides, or what the viewer should do or watch.
+- Titles say something about the subject, in the words of the request.
+- Each slide has a small diagram of what you talk about: a flowchart, or a sequenceDiagram for who talks to whom. Two to five parts, labels of one to three words, no parentheses or quotes in them. The three diagrams differ.
+- Short sentences, said as to a colleague at your desk. No greeting.
+- Where you speak of a part of the diagram, link the words to its label, in lower case with hyphens, as in the form below. One or two links per slide.`;
 
-const TITLE_CARD = `Begin with a title card, before those two: a TITLE of at most seven words, no SHOW, and a SAY of one sentence of at most ten words.`;
+const TITLE_CARD = `Begin with a title card, before those three: a TITLE that names the subject as the viewer did, in at most seven words, no SHOW, and a SAY of one sentence of at most ten words.`;
 
 const JUDGE = `First decide whether the last message asks for a walkthrough to be made now. When it doesn't (it talks about one that exists, asks a question about walkthroughs, or says not to make one), answer only: ${NO}`;
 

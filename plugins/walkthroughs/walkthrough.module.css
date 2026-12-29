@@ -17,6 +17,7 @@
 }
 
 .stage {
+	container-type: size;
 	display: grid;
 	flex: 1;
 	min-block-size: 0;
@@ -92,6 +93,8 @@
 }
 
 .body svg[class~="pele"] {
+	/* In sight as a whole, unless its words would get too small. */
+	max-block-size: max(16rem, 58cqb);
 	zoom: 1.35;
 }
 
