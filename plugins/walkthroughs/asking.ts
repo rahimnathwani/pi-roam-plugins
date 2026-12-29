@@ -7,14 +7,21 @@ export type Asked =
 	| { readonly kind: "maybe" };
 
 const NAMED = /\bwalk(?:[- ]?through|(?:ing|s)?\s+(?:me|us)\s+through)\b/i;
-const TOPICS = [
-	// "a walkthrough of …", with a few words such as "short" between.
-	/\b(?:an?|another|one)\s+(?:[\w-]+\s+){0,3}?walk[- ]?through\s+(?:of|on|about|for|explaining|showing|covering)\s+(.+)/i,
-	// "walk me through …" as the first thing said.
-	/^\W*(?:(?:hey|hi|ok|please|pi|now|(?:can|could|would|will) you)\W+)*walk\s+(?:me|us)\s+through\s+(.+)/i,
+
+/** How a sentence begins that asks for something. */
+const POLITE = String.raw`(?:^|[.!?\n]\s*)(?:(?:hey|hi|hello|ok|okay|please|pi|now|so|and|then|let['’]?s|(?:can|could|would|will) you|i['’]?d like|i would like|i want|i need|you to)\W+)*`;
+/** Any one word, since "make" may be mistyped, but none that asks or tells of one that exists. */
+const VERB = String.raw`(?:(?!(?:is|isn|was|wasn|are|were|what|which|why|how|who|where|does|did|has|had|have|if|when|after|before|not|no|never|without|don|like|than|the)\b)[a-z]+\s+(?:(?:me|us)\s+)?)?`;
+const REQUESTS = [
+	// "Make a walkthrough of …", with a few words such as "short" between.
+	new RegExp(
+		String.raw`${POLITE}${VERB}(?:an?|another|one)\s+(?:[\w-]+\s+){0,3}?walk[- ]?through\s+(?:of|on|about|for|explaining|showing|covering)\s+(.+)`,
+		"i",
+	),
+	// "Walk me through …"
+	new RegExp(String.raw`${POLITE}walk\s+(?:me|us)\s+through\s+(.+)`, "i"),
 ];
-/** What comes before a walkthrough that isn't wanted, or not yet. */
-const DOUBT = /\b(?:not|never|without|instead|don['’]?t|no need|if|when|should|after)\b/i;
+
 /** A topic that only means something with what was said before, or that nobody would say aloud. */
 const UNCLEAR = /^(?:th(?:is|at|e same|ese|ose)|it|its|my|our|your|me|us|what (?:you|we|i))\b|:\/\/|[`<>{}|]/i;
 /** About five seconds of speech. */
@@ -22,9 +29,8 @@ const TOPIC_MAX = 90;
 
 export function askedFor(message: string): Asked | undefined {
 	if (!NAMED.test(message)) return undefined;
-	const found = TOPICS.map((topic) => topic.exec(message)).find((match) => match !== null);
-	if (found === undefined || DOUBT.test(message.slice(0, found.index))) return { kind: "maybe" };
-	const topic = found[1]!
+	const found = REQUESTS.map((request) => request.exec(message)).find((match) => match !== null);
+	const topic = (found?.[1] ?? "")
 		.split(/[.?!](?=\s|$)|[;\n]/)[0]!
 		.replace(/[\s,:]+(?:please|thanks|thank you)?$/i, "")
 		.trim();
