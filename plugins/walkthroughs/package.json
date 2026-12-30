@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-walkthroughs",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Agents explain code and ideas in slides with a voice, played beside the chat.",
 	"keywords": [
 		"pi-roam-plugin"

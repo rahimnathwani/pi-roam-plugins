@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1]
+
+### Fixed
+
+- A diagram whose block isn't marked `mermaid` is refused, and the agent told how to mark it: the slide showed its source.
+- The opening knows what Pi Roam is, and no longer takes it for a note-taking app.
+
 ## [0.3.0]
 
 ### Added

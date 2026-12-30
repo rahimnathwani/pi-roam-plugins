@@ -8,6 +8,10 @@ import { type Cue, findWords, paragraphsOf } from "./narration.ts";
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})[^\S\n]*([\w-]*)[^\n]*\n([\s\S]*?)^ {0,3}\1/gm;
 
+/** How a Mermaid diagram starts. */
+const DIAGRAM =
+	/^\s*(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|xychart-beta|timeline|mindmap)\b/;
+
 export function checkSlide(slide: SlideText): void {
 	const wrong = (what: string) => invalid("args", `walkthroughs: slide ${JSON.stringify(slide.title)}: ${what}`);
 	if (slide.code !== null && linesOf(slide.code).length > CODE_LINES_MAX)
@@ -16,6 +20,11 @@ export function checkSlide(slide: SlideText): void {
 	if (!paragraphs.some(({ text }) => /[\p{Script=Latin}\p{Script=Greek}0-9]/u.test(text)))
 		throw wrong("its narration has no words that the voice can say; it speaks English");
 	for (const [, , language, source] of slide.body.matchAll(FENCE)) {
+		// The page would show such a block as its source.
+		if (DIAGRAM.test(language!) || (language === "" && DIAGRAM.test(source!)))
+			throw wrong(
+				"its diagram is not marked as one: start the block with ```mermaid, and the diagram on the next line",
+			);
 		if (language !== "mermaid") continue;
 		const error = diagramError(source!);
 		if (error !== undefined) throw wrong(`its Mermaid diagram can't be drawn: ${error}`);

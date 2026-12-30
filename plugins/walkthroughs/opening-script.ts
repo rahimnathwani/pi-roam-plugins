@@ -44,6 +44,7 @@ Two slides, each 35 to 50 words, about two of these that haven't come up:
 const RULES = `- Decide first which of two kinds the subject is, and keep to it:
   - Everybody could look it up in a textbook or an encyclopedia: say what is well known about it, and only what you are sure of.
   - It is one particular program, project, product, place or person, or something of the viewer's own: you know what kind of thing its name says, taken literally and in its own field, and nothing else. Your colleague will contradict every guess about how this one works: "it is saved in a file" and "it updates by itself" are guesses. So speak of the kind: for a program's job queue, what a job queue is for, what people do without one, and what everybody who builds one has to solve. No tale, and nothing that stands for something else.
+- The viewer asks from inside Pi Roam, an app in which people work with AI agents that write and run code. A subject called "Pi Roam" is that app: it has nothing to do with notes, maps or the number pi.
 - No history, no dates, no figures, no records: from memory they are too often wrong.
 - Talk about the subject only. Never about "the question", "the parts", "this walkthrough", slides, or what the viewer should do or watch.
 - A title is a statement about the subject, not the name of what the slide does. It takes nothing from these instructions.

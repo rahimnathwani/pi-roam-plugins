@@ -110,6 +110,12 @@ it("tells the agent what is wrong with a slide, and keeps nothing of the call", 
 		await refused(`{ title: "A", body: "\`\`\`mermaid\\ngraph TB\\n a -->\\n\`\`\`", narration: "See." }`),
 		/Mermaid diagram can't be drawn: Parse error on line 2/,
 	);
+	for (const block of ["```flowchart LR\\n a --> b\\n```", "```\\nsequenceDiagram\\n A->>B: hi\\n```"])
+		assert.match(
+			await refused(`{ title: "A", body: "${block}", narration: "See." }`),
+			/start the block with ```mermaid/,
+		);
+	assert.match(await refused(`{ title: "A", body: "\`\`\`graphql\\n{ a }\\n\`\`\`", narration: "See." }`), /made$/);
 	assert.match(await refused(`{ title: "A", narration: "…" }`), /its narration has no words that the voice can say/);
 	assert.match(
 		await refused(`{ title: "A", code: { path: "/no/such/file" }, narration: "See." }`),
