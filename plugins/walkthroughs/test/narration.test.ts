@@ -29,6 +29,7 @@ describe("narration", () => {
 		assert.deepEqual(findWords("a jobs, the **Job** queue", "job-queue"), { start: 14, end: 25 });
 		assert.equal(findWords("the jobs queue", "job-queue"), undefined);
 		assert.equal(findWords("running", "run"), undefined);
+		assert.deepEqual(findWords("in the person's page", "the-persons-page"), { start: 3, end: 20 });
 		assert.deepEqual(findWords("die Größe", "größe"), { start: 4, end: 9 });
 	});
 });

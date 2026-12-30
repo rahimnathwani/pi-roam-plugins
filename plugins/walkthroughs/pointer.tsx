@@ -1,4 +1,4 @@
-// The mark on what the voice is talking about: a frame around lines of the code, words, or a node of a diagram, that
+// The mark on what the voice is talking about: a frame around lines of the code, words, or a part of a picture, that
 // moves from one to the next and brings what it marks into view.
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { findWords, type Stretch, slugOf, type Target } from "./narration.ts";
@@ -21,7 +21,7 @@ export function Pointer({
 }) {
 	const mark = useRef<HTMLDivElement>(null);
 	const [box, setBox] = useState<Box>();
-	/** A part of a diagram stands out by itself (`build-up.ts`). */
+	/** A part of a picture stands out by itself (`build-up.ts`). */
 	const [onPart, setOnPart] = useState(false);
 	useEffect(() => {
 		const root = slide.current;
@@ -29,7 +29,7 @@ export function Pointer({
 		let shown = false;
 		const place = () => {
 			const found = boxOf(root, target);
-			setOnPart(target.kind === "words" && diagramPart(root, target.slug) !== undefined);
+			setOnPart(target.kind === "words" && picturePart(root, target.slug) !== undefined);
 			const from = root.getBoundingClientRect();
 			const now = found && {
 				x: found.x - from.x,
@@ -89,7 +89,7 @@ function bringIntoView(slide: HTMLElement, { y, height }: Box): void {
 
 function boxOf(root: HTMLElement, target: Target): Box | undefined {
 	if (target.kind === "words")
-		return diagramPart(root, target.slug)?.getBoundingClientRect() ?? wordsIn(root, target.slug)?.box;
+		return picturePart(root, target.slug)?.getBoundingClientRect() ?? wordsIn(root, target.slug)?.box;
 	const lines = [...root.querySelectorAll<HTMLElement>("[data-line]")].filter(({ dataset }) => {
 		const line = Number(dataset.line);
 		return line >= target.first && line <= target.last;
@@ -101,27 +101,32 @@ function boxOf(root: HTMLElement, target: Target): Box | undefined {
 	return { x, y: Math.max(top, y), width, height: last.getBoundingClientRect().bottom - top };
 }
 
-/** The part of a diagram that `slug` names: by its id in the source, else by the words on it. */
-export function diagramPart(root: HTMLElement, slug: string): SVGElement | undefined {
-	const diagrams = [...root.querySelectorAll<SVGElement>("svg.pele")];
-	const named = diagrams
-		.flatMap((svg) => [...svg.querySelectorAll<SVGElement>("[data-id]")])
+/** What has parts that stand out by themselves: a diagram as Pi draws it, or a drawing (`drawing-view.tsx`). */
+export const PICTURE = "svg.pele, [data-drawing]";
+
+export type Part = HTMLElement | SVGElement;
+
+/** The part of a picture that `slug` names: by its id in the source, else by the words on it. */
+export function picturePart(root: HTMLElement, slug: string): Part | undefined {
+	const pictures = [...root.querySelectorAll<Part>(PICTURE)];
+	const named = pictures
+		.flatMap((picture) => [...picture.querySelectorAll<Part>("[data-id]")])
 		.find(({ dataset }) => slugOf(dataset.id ?? "") === slug);
 	if (named !== undefined) return named;
-	for (const svg of diagrams) {
-		const part = wordsIn(svg, slug)?.part;
+	for (const picture of pictures) {
+		const part = wordsIn(picture, slug)?.part;
 		if (part !== undefined) return part;
 	}
 	return undefined;
 }
 
 /** What ends a word though no space stands there. */
-const BLOCKS = "p, li, td, th, h1, h2, h3, h4, h5, h6, pre, tspan, text, figcaption, [data-line]";
+const BLOCKS = "p, li, td, th, h1, h2, h3, h4, h5, h6, pre, tspan, text, figcaption, [data-line], [data-label]";
 
 interface Words {
 	readonly box: DOMRect;
-	/** The part of a diagram they stand on. */
-	readonly part: SVGElement | undefined;
+	/** The part of a picture they stand on. */
+	readonly part: Part | undefined;
 }
 
 /** The first place in `root` that shows the words of `slug`. */
@@ -148,6 +153,6 @@ function placeOf(texts: readonly { readonly node: Text; readonly start: number }
 	const range = document.createRange();
 	range.setStart(first.node, start - first.start);
 	range.setEnd(last.node, end - last.start);
-	const part = first.node.parentElement?.closest<SVGElement>("svg.pele [data-id]") ?? undefined;
+	const part = first.node.parentElement?.closest<Part>("svg.pele [data-id], [data-drawing] [data-id]") ?? undefined;
 	return { box: range.getBoundingClientRect(), part };
 }

@@ -27,7 +27,7 @@ import { laterParts } from "../later-parts.ts";
 import { OpeningReader } from "../opening-script.ts";
 import { checkPictures } from "../pictures.ts";
 import { pluginWithFakeVoice } from "./fake-voice.ts";
-import { OPENING } from "./sample.ts";
+import { COMPANY, DRAWN, OPENING } from "./sample.ts";
 
 describe("a request", () => {
 	for (const [message, topic] of [
@@ -84,12 +84,20 @@ describe("an opening", () => {
 	it("reads the same in any pieces", () => {
 		for (const size of [1, 3, 1_000]) assert.deepEqual(read(OPENING, size), read(OPENING));
 	});
+	it("ends with its last slide, whatever line follows", () => {
+		assert.deepEqual(read(`${OPENING}\n---`), read(OPENING));
+	});
 	it("keeps what works of a slide", () => {
 		const slide = (diagram: string, say: string) =>
 			read(`**TITLE:** One\nSHOW:\n\`\`\`mermaid\n${diagram}\n\`\`\`\n**SAY:** ${say}`)[0];
 		assert.equal(slide("flowchart LR\n  a --> b", "To [see](#c).")?.narration, "To see.");
 		assert.equal(slide("flowchart LR\n  a -->", "To [b](#b).")?.body, "");
 		assert.equal(read("TITLE: One\nSHOW:")[0], undefined);
+	});
+	it("may show a drawing, or do without one that can't be drawn", () => {
+		const slide = (body: string) => read(`TITLE: One\nSHOW:\n${body}\nSAY: The [water](#water).`)[0];
+		assert.equal(slide(DRAWN.body)?.body, DRAWN.body);
+		assert.deepEqual(slide("```svg\n<svg>\n```"), { title: "One", body: "", code: null, narration: "The water." });
 	});
 	it("says when nobody asked for one", () => {
 		const reader = new OpeningReader();
@@ -104,6 +112,7 @@ describe("pictures", () => {
 	const plain: SlideText = { title: "Words", body: "- One", code: null, narration: "One." };
 	const picture: SlideText = { ...plain, title: "Picture", body: "```mermaid\nflowchart LR\n  a --> b\n```" };
 	it("have to come after two slides without", () => {
+		checkPictures([plain, plain], [DRAWN], 2);
 		checkPictures([picture], [plain, plain], 1);
 		checkPictures([plain, plain], [picture, plain, plain], 2);
 		assert.throws(() => checkPictures([plain], [plain, plain], 1), /number 3 in a row .*[\s\S]*sequenceDiagram/);
@@ -118,7 +127,14 @@ describe("thinking", () => {
 	const low = (payload: unknown, thinkingLevelMap?: Model<Api>["thinkingLevelMap"]) =>
 		// Cast: the levels are all that is read of a model.
 		thinkingLess({ thinkingLevelMap } as Model<Api>, payload);
-	it("is taken down to low, in the words of the provider", () => {
+	it("is switched off where the model can, in its own word", () => {
+		const levels = { off: "none", low: "low" };
+		assert.deepEqual(low({ reasoning_effort: "low" }, levels), { reasoning_effort: "none" });
+		assert.deepEqual(low({ reasoning: { effort: "high" } }, levels), { reasoning: { effort: "none" } });
+		assert.deepEqual(low({ output_config: { effort: "high" } }, levels), { output_config: { effort: "low" } });
+		assert.equal(low({ reasoning_effort: "none" }, levels), undefined);
+	});
+	it("is taken down to low elsewhere", () => {
 		assert.deepEqual(low({ a: 1, reasoning_effort: "high" }), { a: 1, reasoning_effort: "low" });
 		assert.deepEqual(low({ reasoning_effort: "max" }, { low: "brief" }), { reasoning_effort: "brief" });
 		assert.deepEqual(low({ reasoning: { effort: "high", summary: "auto" } }), {
@@ -157,7 +173,16 @@ describe("a diagram", () => {
 
 /** A session whose opening's writer and agent answer as `agent` and `writer` say, and what was asked of either. */
 async function inSession(
-	{ writer, agent }: { readonly writer: string; readonly agent: readonly (string | { readonly code: string })[] },
+	{
+		writer,
+		agent,
+		company = async () => "",
+	}: {
+		readonly writer: string;
+		readonly agent: readonly (string | { readonly code: string })[];
+		/** What the writer answers when it is to go on. */
+		readonly company?: (asked: { readonly agent: Message[][] }) => Promise<string>;
+	},
 	work: (h: TestHarness, asked: { readonly agent: Message[][] }) => Promise<void>,
 	/** Before the agent's first answer. */
 	first: (server: TestServer, messages: readonly Message[]) => Promise<void> = async () => {},
@@ -171,13 +196,18 @@ async function inSession(
 			const answer = async ({ messages }: { readonly messages: readonly Message[] }) => {
 				if (JSON.stringify(messages[0]).includes("first half minute"))
 					return fauxAssistantMessage([fauxText(writer)]);
+				if (JSON.stringify(messages[0]).includes("keep them company"))
+					return fauxAssistantMessage([fauxText(await company(asked))]);
 				if (asked.agent.length === 0) await first(server, messages);
 				const next = agent[asked.agent.length] ?? "Done.";
 				asked.agent.push([...messages]);
 				if (typeof next === "string") return fauxAssistantMessage([fauxText(next)]);
-				return fauxAssistantMessage([fauxToolCall("codemode", next)], { stopReason: "toolUse" });
+				const code = `const walkthrough = ${JSON.stringify(idIn(messages))};
+					const w = (name) => tools["rahimnathwani__walkthroughs__walkthrough__" + name];
+					${next.code}`;
+				return fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" });
 			};
-			h.respond(Array.from({ length: agent.length + 3 }, () => answer));
+			h.respond(Array.from({ length: agent.length + 8 }, () => answer));
 			await work(h, asked);
 		} finally {
 			await h.close(context);
@@ -194,6 +224,17 @@ const idIn = (messages: readonly Message[]) =>
 const clockIn = (messages: readonly Message[]) =>
 	/<walkthrough-clock>(.+?)<\/walkthrough-clock>/.exec(JSON.stringify(messages))?.[1];
 
+/** Adds the agent's own slide. */
+const ADD = {
+	code: `return await w("add")({ walkthrough, slides: [{ title: "Mine", narration: "It is one page of HTML." }] });`,
+};
+/** Answers the slides' titles once \`condition\` holds. */
+const titlesWhen = (condition: string) => `for (;;) {
+	const { slides, finished } = await w("read")({ walkthrough });
+	const titles = slides.map(({ title }) => title);
+	if (${condition}) return titles;
+}`;
+
 describe("in a session", () => {
 	it("a walkthrough begins with the request, and the agent goes on with it", async () => {
 		await inSession({ writer: OPENING, agent: [{ code: "return 1" }, "That's how."] }, async (h, asked) => {
@@ -202,13 +243,35 @@ describe("in a session", () => {
 			const walkthrough = idIn(first!);
 			assert.ok(walkthrough);
 			assert.equal(idIn(second!), walkthrough);
-			assert.match(clockIn(first!)!, /You have added no slides yet\. Add slides in this step/);
+			assert.match(clockIn(first!)!, /You have added no slides yet\. Add one slide in this step/);
 			// What came before the clock is the same in each request, for the provider's cache.
 			assert.deepEqual(second!.slice(0, first!.length - 1), first!.slice(0, -1));
 			// The next message gets its own answer, and nothing of a clock.
 			await h.ask("Thanks!", context);
 			assert.equal(clockIn(asked.agent[2]!), undefined);
 			assert.equal(idIn(asked.agent[2]!), walkthrough);
+		});
+	});
+	it("someone who has seen the opening gets company until the agent has a slide", async () => {
+		const agent = [{ code: titlesWhen(`titles.includes("Like a note on a desk")`) }, ADD, "That's how."];
+		await inSession({ writer: OPENING, agent, company: async () => COMPANY }, async (h, asked) => {
+			await h.ask("Make a walkthrough of how widgets work", context);
+			// The agent knows what was said without reading it.
+			const [before, after] = [clockIn(asked.agent[1]!)!, clockIn(asked.agent[2]!)!];
+			assert.match(before, /added no slides yet.*- Like a note on a desk: It is like a note that somebody leaves/);
+			assert.match(after, /You have added 1\..*don't repeat:.*- Mine/);
+		});
+	});
+	it("company that comes after the agent's first slide stays away", async () => {
+		const agent = [ADD, "That's how.", { code: titlesWhen("finished") }];
+		const company = async (asked: { readonly agent: Message[][] }) => {
+			while (asked.agent.length < 2) await new Promise((resolve) => setTimeout(resolve, 10));
+			return COMPANY;
+		};
+		await inSession({ writer: OPENING, agent, company }, async (h) => {
+			await h.ask("Make a walkthrough of how widgets work", context);
+			await h.ask("Thanks!", context);
+			assert.match(h.results().at(-1)!.text, /"What to watch for","Mine"\]/);
 		});
 	});
 	it("the agent goes on when someone deletes the walkthrough", async () => {

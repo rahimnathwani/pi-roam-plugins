@@ -1,10 +1,11 @@
-// A diagram that appears as it is explained: a part that the voice will point at stays faint until the voice gets there,
-// and an arrow until both its ends are there. Parts the voice never points at are there from the start.
+// A picture that appears as it is explained: a part of a diagram that the voice will point at stays faint until the voice
+// gets there, and an arrow until both its ends are there. Parts the voice never points at are there from the start. A
+// drawing is whole from the start, and its labels come (`walkthrough.module.css`).
 import { type RefObject, useEffect, useMemo } from "react";
 import { laterParts } from "./later-parts.ts";
 import type { Paragraph } from "./narration.ts";
 import type { Position } from "./player.ts";
-import { diagramPart } from "./pointer.tsx";
+import { type Part, PICTURE, picturePart } from "./pointer.tsx";
 import { wordsIn } from "./voice/protocol.ts";
 
 /** What marks a part whose turn comes later, and the one the voice is at (`walkthrough.module.css`). */
@@ -40,16 +41,16 @@ export function useBuildUp(
 		const root = slide.current;
 		if (root === null || !building || cues.length === 0) return;
 		const mark = () => {
-			const there = new Set(cues.slice(0, begun).flatMap(({ slug }) => diagramPart(root, slug) ?? []));
-			const current = begun === 0 ? undefined : diagramPart(root, cues[begun - 1]!.slug)?.dataset.id;
-			const later = new Set(cues.slice(begun).flatMap(({ slug }) => diagramPart(root, slug) ?? []));
-			for (const svg of root.querySelectorAll("svg.pele")) {
-				const parts = [...svg.querySelectorAll<SVGElement>("[data-id]")];
+			const there = new Set(cues.slice(0, begun).flatMap(({ slug }) => picturePart(root, slug) ?? []));
+			const current = begun === 0 ? undefined : picturePart(root, cues[begun - 1]!.slug)?.dataset.id;
+			const later = new Set(cues.slice(begun).flatMap(({ slug }) => picturePart(root, slug) ?? []));
+			for (const picture of root.querySelectorAll(PICTURE)) {
+				const parts = [...picture.querySelectorAll<Part>("[data-id]")];
 				const idsOf = (some: ReadonlySet<Element>) =>
 					new Set(parts.filter((part) => some.has(part)).map(({ dataset }) => dataset.id!));
 				const now = idsOf(there);
 				const hidden = laterParts(
-					svg.querySelector(".pele-message") === null ? "parts" : "story",
+					picture.querySelector(".pele-message") === null ? "parts" : "story",
 					parts.map(({ dataset }) => dataset.id!),
 					now,
 					idsOf(later),

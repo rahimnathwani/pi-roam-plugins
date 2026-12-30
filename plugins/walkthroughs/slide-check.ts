@@ -1,8 +1,9 @@
 // Whether a slide written by an agent works: its narration can be said, its links point at something the slide shows,
-// and its diagrams can be drawn. Refused with what to change, so the agent repairs the slide before anyone sees it.
+// and its pictures can be drawn. Refused with what to change, so the agent repairs the slide before anyone sees it.
 import { invalid } from "@earendil-works/pi-roam/v1";
 import { PeleError, render } from "pele";
 import { CODE_LINES_MAX, type Code, type SlideText } from "./contract.ts";
+import { labelOf, type Piece, piecesOf, readDrawing } from "./drawing.ts";
 import { type Cue, findWords, paragraphsOf } from "./narration.ts";
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})[^\S\n]*([\w-]*)[^\n]*\n([\s\S]*?)^ {0,3}\1/gm;
@@ -18,6 +19,10 @@ export function checkSlide(slide: SlideText): void {
 		if (language !== "mermaid") continue;
 		const error = diagramError(source!);
 		if (error !== undefined) throw wrong(`its Mermaid diagram can't be drawn: ${error}`);
+	}
+	for (const { kind, source } of piecesOf(slide.body)) {
+		const read = kind === "drawing" ? readDrawing(source) : undefined;
+		if (read?.kind === "broken") throw wrong(`its drawing can't be drawn: ${read.why}`);
 	}
 	for (const cue of paragraphs.flatMap(({ cues }) => cues)) {
 		const error = cueError(cue, slide);
@@ -45,6 +50,14 @@ export function linesOf({ text }: Pick<Code, "text">): string[] {
 	return text.split("\n");
 }
 
+/** The words that a piece of a slide's body shows. */
+function shownOf({ kind, source }: Piece): string {
+	// Where a link leads is not shown, and neither are the marks between the words.
+	if (kind === "text") return source.replace(/\]\([^)]*\)/g, "] ");
+	const read = readDrawing(source);
+	return read.kind === "drawing" ? read.drawing.parts.map(labelOf).join("\n") : "";
+}
+
 function diagramError(source: string): string | undefined {
 	try {
 		render(source);
@@ -57,8 +70,7 @@ function diagramError(source: string): string | undefined {
 
 function cueError({ href, target }: Cue, { title, body, code }: SlideText): string | undefined {
 	if (target.kind === "words") {
-		// Where a link leads is not shown, and neither are the marks between the words.
-		const shown = [title, body.replace(/\]\([^)]*\)/g, "] "), code?.text ?? ""];
+		const shown = [title, ...piecesOf(body).map(shownOf), code?.text ?? ""];
 		if (shown.some((text) => findWords(text, target.slug) !== undefined)) return undefined;
 		return `its narration points at ${href}, but the slide shows no such words`;
 	}

@@ -75,6 +75,112 @@
 	min-inline-size: 0;
 }
 
+/* Drawings: a card of paper with the names of its parts on both sides. */
+
+.drawing {
+	--column: clamp(4.75rem, 21cqi, 10rem);
+	--gap: 6px;
+
+	position: relative;
+	inline-size: min(100% - 2 * var(--column), max(9rem, var(--stage-height) * 0.66) * var(--aspect));
+	margin: 0 auto;
+}
+
+.paper {
+	display: block;
+	inline-size: 100%;
+	border-radius: var(--semantic-dimension-radius-medium);
+	/* The same in the dark: what is drawn has the colors of things, and those are chosen for paper. */
+	background: #f1efe9;
+}
+
+.paper [data-id] {
+	transition: filter 300ms ease-out;
+}
+
+.paper [data-id][data-current] {
+	filter: drop-shadow(0 0 1px var(--semantic-color-background-fill-primary-information))
+		drop-shadow(0 0 5px var(--semantic-color-background-fill-primary-information));
+}
+
+.flow {
+	stroke-linecap: butt;
+	animation: flow 900ms linear infinite;
+}
+
+@keyframes flow {
+	to {
+		stroke-dashoffset: -15;
+	}
+}
+
+.lines {
+	position: absolute;
+	inset: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.lines path {
+	fill: none;
+	stroke: #5c5a55;
+	stroke-width: 1.5;
+}
+
+.lines circle {
+	fill: #5c5a55;
+	stroke: #f1efe9;
+	stroke-width: 1.5;
+}
+
+.lines [data-current] path {
+	stroke: var(--semantic-color-background-fill-primary-information);
+	stroke-width: 2.5;
+}
+
+.lines [data-current] circle {
+	fill: var(--semantic-color-background-fill-primary-information);
+}
+
+.label {
+	position: absolute;
+	inset-inline-start: calc(100% + var(--gap));
+	inline-size: max-content;
+	max-inline-size: calc(var(--column) - var(--gap));
+	padding: 2px var(--semantic-dimension-space-gap-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	line-height: 1.2;
+	translate: 0 -50%;
+}
+
+.label[data-label="left"] {
+	inset-inline: auto calc(100% + var(--gap));
+	text-align: end;
+}
+
+.label[data-current] {
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.label,
+.lines g {
+	transition: opacity 300ms ease-out;
+}
+
+:is(.label, .lines g)[data-later] {
+	opacity: 0;
+}
+
+@container (inline-size < 32rem) {
+	.label {
+		font: var(--semantic-typography-ui-tertiary);
+		line-height: 1.2;
+	}
+}
+
 /* Diagrams: the picture is the slide, so it is as large as its words stay readable. */
 
 .body svg[class~="pele"] {
@@ -239,7 +345,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.slide {
+	.slide,
+	.flow {
 		animation: none;
 	}
 }

@@ -46,6 +46,30 @@ export const SAMPLE: readonly SlideText[] = [
 	},
 ];
 
+/** A slide with a drawing, two of whose parts the voice points at. */
+export const DRAWN: SlideText = {
+	title: "Steam needs more room than water",
+	body: `\`\`\`svg
+<svg viewBox="0 0 400 300">
+  <g id="pot"><rect x="100" y="120" width="200" height="140" fill="#8a8f98"/></g>
+  <g id="water"><rect x="112" y="180" width="176" height="70" fill="#4fa3d1"/></g>
+  <g id="hot-steam"><path class="flow" d="M200 170 C190 120 210 90 200 40" stroke="#999"/></g>
+</svg>
+\`\`\``,
+	code: null,
+	narration:
+		"The [water](#water) at the bottom boils, and it takes a good while until all of it has turned into [steam](#hot-steam).",
+};
+
+/** What a model writes to keep someone company. */
+export const COMPANY = `TITLE: Like a note on a desk
+SHOW:
+\`\`\`mermaid
+flowchart LR
+  you[You] --> note[Note]
+\`\`\`
+SAY: It is like a [note](#note) that somebody leaves on your desk.`;
+
 /** What a model writes for an opening. */
 export const OPENING = `TITLE: You ask, and a small tool appears
 SHOW:

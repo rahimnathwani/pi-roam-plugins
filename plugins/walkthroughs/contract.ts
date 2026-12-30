@@ -68,8 +68,8 @@ export type Code = Static<typeof Code>;
 const title = described(str({ min: 1, max: TITLE_MAX }), "One line: the slide's point, not its topic.");
 const body = described(
 	str({ max: BODY_MAX }),
-	"What the slide shows, as Markdown: a short list, a table, `$maths$`, a ```mermaid diagram, or a fenced code sample " +
-		"(```diff for a change). Empty when the code or the title is enough.",
+	"What the slide shows, as Markdown: a ```mermaid diagram, an ```svg drawing, a table, `$maths$`, a short list, or a " +
+		"fenced code sample (```diff for a change). Empty when the code or the title is enough.",
 );
 const narration = described(
 	str({ min: 1, max: NARRATION_MAX }),

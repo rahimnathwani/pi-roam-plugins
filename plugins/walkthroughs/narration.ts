@@ -79,7 +79,11 @@ export function slugOf(text: string): string {
 /** Where the words of `slug` stand in `text`, whole words only. */
 export function findWords(text: string, slug: string): Stretch | undefined {
 	if (slug === "") return undefined;
-	const words = slug.split("-").join("[^\\p{L}\\p{N}]+");
+	// "The person's page" may be written `the-persons-page`.
+	const words = slug
+		.split("-")
+		.map((word) => [...word].join("['’]?"))
+		.join("[^\\p{L}\\p{N}]+");
 	const found = new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, "iu").exec(text);
 	return found === null ? undefined : { start: found.index, end: found.index + found[0].length };
 }

@@ -10,7 +10,8 @@ walkthrough"*.
 
 - **Starts at once:** ask, and it opens and speaks within a few seconds, before the agent has read anything. The agent
   writes the rest while you watch.
-- **Shows pictures:** diagrams and charts, whose parts appear as the voice comes to them.
+- **Shows pictures:** drawings of things, cut open where that helps, and diagrams and charts of the rest. Their parts and
+  names appear as the voice comes to them.
 - **Shows the real code:** the lines of a file are copied into the slide, with their numbers. They stay as they were, and
   can be read when the machine is off.
 - **Reads along:** the narration is on the page with the current word marked. Click a word to play from there.
@@ -20,7 +21,7 @@ walkthrough"*.
 - **Keeps the voice on your server:** speech is made by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), on the
   processor. No account, no key, and no text sent anywhere for it.
 
-Slides can hold Markdown, tables, maths, Mermaid diagrams, diffs and code.
+Slides can hold drawings, Mermaid diagrams, Markdown, tables, maths, diffs and code.
 
 ## Install
 
@@ -53,16 +54,29 @@ the voices. The speed is yours, on this device. The voice belongs to the walkthr
 
 Your message is enough for a title: *"Make a walkthrough of how the job queue works"* gives "How the job queue works",
 which is shown and said at once. Meanwhile a second, short request to the session's model writes the next half minute:
-why the subject matters, and what is hard about it. The session's agent takes over from there.
+why the subject matters, and what is surprising about it. The session's agent takes over from there. When it needs longer,
+further short requests add two slides at a time, up to eight: a comparison, a word you will need.
 
 - **What counts:** "a walkthrough of …", or a message that begins with "walk me through …". When you mention a walkthrough
   in another way, the model decides whether you asked for one, which takes a few seconds longer.
-- **What it costs:** one more request to the same model, with the end of the conversation (4,000 characters) and about
-  500 tokens of answer. It is counted in the session's cost.
-- **Thinking:** while you are about to run out of slides, the agent thinks at the model's "low" level, whatever the session
-  is set to. Once it is ahead of you, your setting holds again.
+- **What it costs:** one to five more requests to the same model, each with the end of the conversation (4,000 characters)
+  and about 1,000 tokens of answer. One that isn't answered within a second and a half is sent twice. They are counted in
+  the session's cost.
+- **How far to trust it:** the first slides are written before anything has been read. They are told to stay with what is
+  well known and not to guess about your project, but a small model can still be wrong. The agent's own slides follow.
+- **Thinking:** while you are about to run out of slides, the agent answers without thinking first, or at the model's
+  "low" level where it can't, whatever the session is set to. Once it is ahead of you, your setting holds again.
 - **Sound without a press:** browsers allow it on a page you have used. One that doesn't shows the first slide, and waits
   for **Play**.
+
+## Drawings
+
+An agent writes a drawing as an `svg` block with a group for each part, named by its id: `<g id="wax-pool">`. The player
+labels it "Wax pool", at the side, with a line to where that part can be seen. Only shapes, colors and gradients are kept:
+no scripts, styles, links, pictures or text. A drawing stands on light paper in the dark theme too, since models choose
+colors for paper.
+
+How good drawings are depends on the model. They are simple, and show how a thing works better than how it looks.
 
 ## Who can do what
 
@@ -103,6 +117,7 @@ The tests run a real Pi Roam server. Only the voice is a stand-in, which hums a 
 | `narrator.ts`, `voice/` | The queue of slides to be said, and the process that says them |
 | `voice/english/` | English to phonemes: the dictionary, numbers, units, and how code is read |
 | `asking.ts`, `opening.ts`, `opening-script.ts` | How a walkthrough begins with the request |
+| `drawing.ts`, `drawing-view.tsx`, `label-places.ts` | Drawings: what is read of one, and how it is shown |
 | `guide.ts`, `pictures.ts`, `worker.ts` | What agents are told and can do |
 | `walkthrough-view.tsx`, `player.ts`, `pointer.tsx`, `build-up.ts` | The player |
 

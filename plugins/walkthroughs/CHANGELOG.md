@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0]
+
+### Added
+
+- Drawings: agents draw what one can see, such as a candle cut open, and the player writes the names of its parts beside
+  it as the voice comes to them. Arrows show what moves.
+- When you have seen the opening and the agent has nothing to show yet, two more slides at a time keep you company.
+
+### Changed
+
+- The request for the opening is sent again when it isn't answered within a second and a half, and the first answer
+  counts.
+- While you are about to run out of slides, the agent doesn't think at all where the model allows that: some think as long
+  at "low" as at "high".
+- Agents are told what the opening says, so they don't read it first or repeat it, and that every slide has to say
+  something new.
+- The opening makes no guesses about a particular program or project, and gives no dates or figures.
+
+### Fixed
+
+- `#the-persons-page` points at "the person's page".
+
 ## [0.2.0]
 
 ### Added

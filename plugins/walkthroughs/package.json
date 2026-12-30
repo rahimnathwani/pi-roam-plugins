@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-walkthroughs",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Agents explain code and ideas in slides with a voice, played beside the chat.",
 	"keywords": [
 		"pi-roam-plugin"
@@ -22,7 +22,7 @@
 	"scripts": {
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"test:page": "PI_ROAM_BROWSER_TESTS=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/player.test.ts test/player-details.test.ts test/hot-swap.test.ts test/opening-page.test.ts",
+		"test:page": "PI_ROAM_BROWSER_TESTS=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/player.test.ts test/player-details.test.ts test/hot-swap.test.ts test/opening-page.test.ts test/drawing.test.ts",
 		"test:voice": "KOKORO=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=600000 test/kokoro.test.ts"
 	},
 	"dependencies": {
